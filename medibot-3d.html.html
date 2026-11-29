@@ -1,0 +1,1161 @@
+<!-- ... existing code ... -->
+  <title>Medibot 3D — Prototipo de Asistencia Médica</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 35%, #f5f9ff 0%, #e2effb 65%, #cde3f6 100%);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #scene-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #scene-container:active {
+      cursor: grabbing;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.04);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(14, 165, 233, 0.32);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(14, 165, 233, 0.52);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+  <!-- Contenedor principal 3D -->
+  <div id="scene-container" aria-label="Prototipo 3D interactivo de Medibot"></div>
+
+  <!-- Barra superior -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="pointer-events-auto flex items-center gap-3 bg-white/90 backdrop-blur-md border border-sky-200/80 shadow-lg shadow-sky-900/5 rounded-2xl px-4 py-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 text-white flex items-center justify-center font-bold shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Medibot 3D</h1>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Prototipo Base</span>
+        </div>
+        <p class="text-[11px] sm:text-xs text-slate-500 hidden sm:block">
+          Arrastra para rotar · Zoom con rueda o pellizco · Toca el robot para inspeccionar
+        </p>
+      </div>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-2">
+      <button
+        id="voice-demo-btn"
+        type="button"
+        class="flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-2xl shadow-lg transition cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+        </svg>
+        <span>Probar Voz (Demo)</span>
+      </button>
+
+      <button
+        id="toggle-panel-btn"
+        type="button"
+        class="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-lg transition cursor-pointer"
+      >
+        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+        <span id="toggle-panel-label">15 Funciones</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast / Notificación -->
+  <div
+    id="status-toast"
+    class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2 max-w-[92vw]"
+  >
+    <div id="status-toast-inner" class="bg-slate-900/95 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-2xl shadow-xl border border-white/10 flex items-center gap-2.5">
+      <span id="status-toast-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+      <span id="status-toast-text">Listo</span>
+    </div>
+  </div>
+
+  <!-- Panel lateral con controles médicos y las 15 funciones -->
+  <aside
+    id="inspector-panel"
+    class="fixed top-20 right-3 bottom-28 sm:bottom-24 z-20 w-[calc(100vw-1.5rem)] sm:w-96 max-w-md bg-white/92 backdrop-blur-xl border border-sky-200/80 shadow-2xl shadow-slate-900/15 rounded-3xl flex flex-col overflow-hidden transition-all duration-300 translate-x-[115%] opacity-0 pointer-events-none"
+  >
+    <div class="p-4 border-b border-slate-200/70 flex items-center justify-between bg-gradient-to-r from-sky-50 to-teal-50">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Panel Médico y Funciones</h2>
+        <p class="text-xs text-slate-500">Controles del robot y checklist de 15 características</p>
+      </div>
+      <button
+        id="close-panel-btn"
+        type="button"
+        class="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-white/80 transition cursor-pointer"
+        aria-label="Cerrar panel"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="p-4 overflow-y-auto custom-scroll space-y-4 flex-1">
+      <!-- Acciones rápidas -->
+      <div class="bg-sky-50/80 border border-sky-200/80 rounded-2xl p-3.5 space-y-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-sky-800">Acciones del Prototipo</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            id="toggle-drawer-btn"
+            type="button"
+            class="text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer"
+          >
+            Abrir Pastillero
+          </button>
+          <button
+            id="sim-vitals-btn"
+            type="button"
+            class="text-xs font-semibold px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition cursor-pointer"
+          >
+            Simular Signos
+          </button>
+        </div>
+      </div>
+
+      <!-- Lecturas simuladas -->
+      <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Lecturas Biométricas</div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/60">
+            <div class="text-slate-400 text-[11px]">Temperatura</div>
+            <div id="vital-temp" class="font-bold text-slate-800 text-sm mt-0.5">36.6 °C</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/60">
+            <div class="text-slate-400 text-[11px]">Ritmo cardíaco</div>
+            <div id="vital-hr" class="font-bold text-rose-600 text-sm mt-0.5">74 bpm</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/60">
+            <div class="text-slate-400 text-[11px]">Oxigenación</div>
+            <div id="vital-spo2" class="font-bold text-teal-600 text-sm mt-0.5">98 %</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/60">
+            <div class="text-slate-400 text-[11px]">Presión</div>
+            <div id="vital-bp" class="font-bold text-slate-800 text-sm mt-0.5">118/76 mmHg</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/60">
+            <div class="text-slate-400 text-[11px]">Peso</div>
+            <div id="vital-weight" class="font-bold text-slate-800 text-sm mt-0.5">68.5 kg</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/60">
+            <div class="text-slate-400 text-[11px]">Estatura (aprox.)</div>
+            <div id="vital-height" class="font-bold text-amber-600 text-sm mt-0.5">~1.68 m</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dispensar pastilla específica -->
+      <div class="bg-emerald-50/75 border border-emerald-200/80 rounded-2xl p-3.5">
+        <div class="text-xs font-bold text-emerald-900">Recordatorio y Dosis Específica</div>
+        <div class="text-[11px] text-emerald-700 mb-2">Activa el recordatorio y abre la bandeja de pastillas:</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button data-pill="Vitamina D (8:00 AM)" class="pill-dispense-btn text-[11px] font-semibold bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-xl transition cursor-pointer">
+            Vitamina D
+          </button>
+          <button data-pill="Losartán 50mg (2:00 PM)" class="pill-dispense-btn text-[11px] font-semibold bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-xl transition cursor-pointer">
+            Losartán 50mg
+          </button>
+          <button data-pill="Omeprazol 20mg (9:00 PM)" class="pill-dispense-btn text-[11px] font-semibold bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-xl transition cursor-pointer">
+            Omeprazol 20mg
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista de las 15 características -->
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Checklist de 15 Características</div>
+        <ol id="features-list" class="space-y-1.5 text-xs"></ol>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Controles inferiores: Expresiones y Vistas de Cámara -->
+  <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-col items-center gap-2 pointer-events-none">
+    <!-- Expresiones faciales cute -->
+    <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 bg-white/90 backdrop-blur-md border border-sky-200/80 shadow-lg shadow-slate-900/10 rounded-2xl px-2.5 py-1.5 max-w-full">
+      <button
+        data-expr="cute"
+        type="button"
+        class="expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white shadow-sm transition cursor-pointer"
+      >
+        Cute 🫰🏽🥹
+      </button>
+      <button
+        data-expr="listening"
+        type="button"
+        class="expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+      >
+        Escuchando
+      </button>
+      <button
+        data-expr="speaking"
+        type="button"
+        class="expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+      >
+        Hablando
+      </button>
+      <button
+        data-expr="reminder"
+        type="button"
+        class="expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+      >
+        Recordatorio
+      </button>
+    </div>
+
+    <!-- Vistas de cámara (incluye 'Modo Cara' enfocado en la pantalla frontal) -->
+    <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 bg-slate-900/90 backdrop-blur-md text-white border border-white/10 shadow-xl rounded-2xl px-2.5 py-1.5 max-w-full">
+      <button data-cam="face" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white transition cursor-pointer">
+        Modo Cara
+      </button>
+      <button data-cam="overview" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer">
+        3/4 General
+      </button>
+      <button data-cam="vitals" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer">
+        Pantalla y Signos
+      </button>
+      <button data-cam="pills" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer">
+        Pastillero
+      </button>
+      <button data-cam="wheels" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer">
+        Llantas y Base
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * MEDIBOT 3D — PROTOTIPO BASE CON PANTALLA FACIAL FRONTAL EXTERIOR
+     * =========================================================================
+     */
+
+    // --- 1. LAS 15 CARACTERÍSTICAS DEL ROBOT ---
+    const ROBOT_FEATURES = [
+      { id: 1, title: "Medir la temperatura", detail: "Sensor térmico sin contacto integrado en el módulo del brazo.", tag: "Biometría" },
+      { id: 2, title: "Medir los ritmos cardíacos", detail: "Lectura de pulsaciones por minuto (bpm) en tiempo real.", tag: "Biometría" },
+      { id: 3, title: "Medir la oxigenación en la sangre", detail: "Sensor de saturación de oxígeno (SpO₂).", tag: "Biometría" },
+      { id: 4, title: "Medir el peso", detail: "Plataforma de báscula integrada en la base inferior.", tag: "Base" },
+      { id: 5, title: "Medir la estatura (aprox.)", detail: "Estimación aproximada mediante sensor superior.", tag: "Sensor" },
+      { id: 6, title: "Almacenar pastillas", detail: "Compartimentos internos protegidos en el abdomen.", tag: "Pastillero" },
+      { id: 7, title: "Recordatorio y dar pastilla específica", detail: "Alerta en pantalla/voz y bandeja extraíble para la dosis.", tag: "Pastillero" },
+      { id: 8, title: "Medir la presión", detail: "Módulo de presión arterial en el brazo derecho.", tag: "Biometría" },
+      { id: 9, title: "Pantalla interactiva para prediagnóstico", detail: "Monitor frontal en el pecho con preguntas y signos.", tag: "Pantalla" },
+      { id: 10, title: "Que pueda hablar y escuchar", detail: "Micrófono y bocina para conversación asistida por IA.", tag: "Voz" },
+      { id: 11, title: "Piernas NO bípedas (con llantas)", detail: "Desplazamiento sobre ruedas estables sin piernas.", tag: "Movilidad" },
+      { id: 12, title: "Brazos", detail: "Brazos articulados para asistencia y entrega.", tag: "Estructura" },
+      { id: 13, title: "Cuerpo redondo (modificable)", detail: "Cuerpo redondeado estilo cápsula adaptable.", tag: "Diseño" },
+      { id: 14, title: "Carita cute 🫰🏽🥹", detail: "Pantalla facial frontal montada por fuera, nítida y tierna.", tag: "Cara" },
+      { id: 15, title: "Asistencia cercana y amigable", detail: "Interfaz visual clara y empática para el usuario.", tag: "UX" }
+    ];
+
+    const featuresListEl = document.getElementById("features-list");
+    ROBOT_FEATURES.forEach((feat) => {
+      const li = document.createElement("li");
+      li.className = "flex items-start gap-2.5 bg-slate-50 border border-slate-200/70 rounded-xl p-2.5";
+      li.innerHTML = `
+        <span class="w-5 h-5 rounded-full bg-sky-100 text-sky-700 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">${feat.id}</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-slate-800">${feat.title}</span>
+            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200/60 shrink-0">${feat.tag}</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-snug mt-0.5">${feat.detail}</p>
+        </div>
+      `;
+      featuresListEl.appendChild(li);
+    });
+
+    // --- 2. NOTIFICACIONES ---
+    let toastTimeout = null;
+    function showToast(message, dotClass = "bg-sky-400") {
+      const toast = document.getElementById("status-toast");
+      const textEl = document.getElementById("status-toast-text");
+      const dotEl = document.getElementById("status-toast-dot");
+
+      textEl.textContent = message;
+      dotEl.className = `w-2.5 h-2.5 rounded-full ${dotClass} shrink-0`;
+
+      toast.classList.remove("opacity-0", "-translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "-translate-y-2");
+      }, 3000);
+    }
+
+    // --- 3. ESCENA THREE.JS ---
+    const container = document.getElementById("scene-container");
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog("#e2effb", 9, 22);
+
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      container.clientWidth / Math.max(container.clientHeight, 1),
+      0.1,
+      100
+    );
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 1.45;
+    controls.maxDistance = 7.2;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minPolarAngle = 0.22;
+
+    // Luces
+    const hemiLight = new THREE.HemisphereLight("#ffffff", "#b8d9f2", 0.95);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight("#ffffff", 1.05);
+    dirLight.position.set(3.5, 6.8, 5.2);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 18;
+    const d = 3.0;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight("#7dd3fc", 0.45);
+    rimLight.position.set(-4.0, 3.0, -3.5);
+    scene.add(rimLight);
+
+    // Suelo
+    const floorGroup = new THREE.Group();
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(7.5, 64),
+      new THREE.MeshStandardMaterial({ color: "#f8fbff", roughness: 0.85, metalness: 0.05 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    floorGroup.add(floor);
+
+    const floorRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.05, 1.1, 64),
+      new THREE.MeshBasicMaterial({ color: "#7dd3fc", side: THREE.DoubleSide })
+    );
+    floorRing.rotation.x = -Math.PI / 2;
+    floorRing.position.y = 0.003;
+    floorGroup.add(floorRing);
+    scene.add(floorGroup);
+
+    // --- 4. TEXTURAS EN CANVAS (CARA CUTE Y PANTALLA DEL PECHO) ---
+    const faceCanvas = document.createElement("canvas");
+    faceCanvas.width = 1024;
+    faceCanvas.height = 640;
+    const faceCtx = faceCanvas.getContext("2d");
+    const faceTexture = new THREE.CanvasTexture(faceCanvas);
+    faceTexture.anisotropy = 4;
+
+    const chestCanvas = document.createElement("canvas");
+    chestCanvas.width = 768;
+    chestCanvas.height = 512;
+    const chestCtx = chestCanvas.getContext("2d");
+    const chestTexture = new THREE.CanvasTexture(chestCanvas);
+    chestTexture.anisotropy = 4;
+
+    let currentExpression = "cute";
+    let isVoiceDemoActive = false;
+    let voiceDemoTimer = null;
+
+    const vitals = {
+      temp: "36.6 °C",
+      hr: "74 bpm",
+      spo2: "98 %",
+      bp: "118/76 mmHg",
+      weight: "68.5 kg",
+      height: "~1.68 m",
+      pill: "Vitamina D (8:00 AM)"
+    };
+
+    /**
+     * Dibuja una cara kawaii nítida, expresiva y con gran contraste en el visor frontal.
+     */
+    function drawFace(timeSec) {
+      const ctx = faceCtx;
+      const w = faceCanvas.width;
+      const h = faceCanvas.height;
+
+      // Fondo limpio y brillante para máxima legibilidad de la carita
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#f0f9ff");
+      grad.addColorStop(1, "#e0f2fe");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Borde interior suave
+      ctx.strokeStyle = currentExpression === "reminder" ? "#f59e0b" : "#38bdf8";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.roundRect(14, 14, w - 28, h - 28, 44);
+      ctx.stroke();
+
+      // Barra superior de estado
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 24px Inter, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      const headerMap = {
+        cute: "MEDIBOT · MODO CUTE 🫰🏽🥹",
+        listening: "MEDIBOT · ESCUCHANDO...",
+        speaking: "MEDIBOT · HABLANDO (IA)",
+        reminder: `PASTILLA: ${vitals.pill}`
+      };
+      ctx.fillText(headerMap[currentExpression] || headerMap.cute, 44, 54);
+
+      // Indicador de estado a la derecha
+      ctx.fillStyle = currentExpression === "reminder" ? "#d97706" : "#0284c7";
+      ctx.beginPath();
+      ctx.arc(w - 54, 54, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Parpadeo natural cada ~4 segundos
+      const blinkPhase = timeSec % 4.0;
+      const blinking = blinkPhase > 3.84 && currentExpression !== "listening";
+
+      const leftEyeX = w * 0.30;
+      const rightEyeX = w * 0.70;
+      const eyeY = h * 0.48;
+
+      // Mejillas tiernas rosadas
+      ctx.fillStyle = "rgba(251, 113, 133, 0.42)";
+      ctx.beginPath();
+      ctx.ellipse(w * 0.17, h * 0.62, 56, 28, 0, 0, Math.PI * 2);
+      ctx.ellipse(w * 0.83, h * 0.62, 56, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ojos cute
+      if (blinking) {
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 12;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(leftEyeX, eyeY, 44, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(rightEyeX, eyeY, 44, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      } else {
+        [leftEyeX, rightEyeX].forEach((ex) => {
+          // Ojo grande oscuro
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, 58, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Tono azul cielo interior
+          ctx.fillStyle = "#0284c7";
+          ctx.beginPath();
+          ctx.arc(ex, eyeY + 8, 36, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.arc(ex, eyeY + 10, 22, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Brillos blancos (sparkles)
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(ex - 18, eyeY - 18, 17, 0, Math.PI * 2);
+          ctx.arc(ex + 16, eyeY + 12, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Ondas si está escuchando o en demo de voz
+      if (currentExpression === "listening" || isVoiceDemoActive) {
+        const wave = Math.sin(timeSec * 9) * 8;
+        ctx.strokeStyle = "#0ea5e9";
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+        [1, 2].forEach((ring) => {
+          ctx.beginPath();
+          ctx.arc(w * 0.5, h * 0.72, 130 + ring * 26 + wave, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+        });
+      }
+
+      // Boca cute
+      const mouthY = h * 0.67;
+      if (currentExpression === "speaking" || isVoiceDemoActive) {
+        const mouthOpen = 12 + Math.abs(Math.sin(timeSec * 11)) * 22;
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, mouthY, 32, mouthOpen, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      } else if (currentExpression === "reminder") {
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.arc(w * 0.5, mouthY, 18, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Sonrisa tierna en "w" / curva suave
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 10;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(w * 0.5, mouthY - 12, 34, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      }
+
+      // Mensaje inferior claro
+      const subtitleMap = {
+        cute: "¡Hola! ¿Cómo te sientes hoy? · 🫰🏽🥹",
+        listening: "Te escucho... dime tus síntomas o preguntas.",
+        speaking: "Estoy analizando tus signos y síntomas con IA.",
+        reminder: `Toma tu dosis: ${vitals.pill}`
+      };
+      ctx.fillStyle = "#334155";
+      ctx.font = "600 24px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(subtitleMap[currentExpression] || subtitleMap.cute, w * 0.5, h - 42);
+
+      faceTexture.needsUpdate = true;
+    }
+
+    function drawChest() {
+      const ctx = chestCtx;
+      const w = chestCanvas.width;
+      const h = chestCanvas.height;
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(0, 0, w, 64);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 24px Inter, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("MEDIBOT · PREDIAGNÓSTICO Y SIGNOS", 24, 32);
+
+      const items = [
+        { label: "TEMP", val: vitals.temp, color: "#38bdf8", x: 24, y: 86 },
+        { label: "RITMO", val: vitals.hr, color: "#fb7185", x: 274, y: 86 },
+        { label: "OXÍGENO", val: vitals.spo2, color: "#2dd4bf", x: 524, y: 86 },
+        { label: "PRESIÓN", val: vitals.bp, color: "#facc15", x: 24, y: 196 },
+        { label: "PESO", val: vitals.weight, color: "#c084fc", x: 274, y: 196 },
+        { label: "ESTATURA", val: vitals.height, color: "#fb923c", x: 524, y: 196 }
+      ];
+
+      items.forEach((it) => {
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.roundRect(it.x, it.y, 220, 92, 16);
+        ctx.fill();
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 14px Inter, sans-serif";
+        ctx.fillText(it.label, it.x + 16, it.y + 26);
+
+        ctx.fillStyle = it.color;
+        ctx.font = "800 24px Inter, sans-serif";
+        ctx.fillText(it.val, it.x + 16, it.y + 62);
+      });
+
+      ctx.fillStyle = "#172554";
+      ctx.beginPath();
+      ctx.roundRect(24, 312, w - 48, 172, 18);
+      ctx.fill();
+
+      ctx.fillStyle = "#93c5fd";
+      ctx.font = "700 18px Inter, sans-serif";
+      ctx.fillText("ASISTENTE DE PREDIAGNÓSTICO INTERACTIVO", 42, 346);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "500 20px Inter, sans-serif";
+      ctx.fillText("Selecciona un síntoma o usa 'Probar Voz (Demo)':", 42, 382);
+
+      const chips = ["Fiebre", "Dolor de cabeza", "Mareo / Presión"];
+      chips.forEach((label, i) => {
+        const bx = 42 + i * 228;
+        ctx.fillStyle = "#0ea5e9";
+        ctx.beginPath();
+        ctx.roundRect(bx, 412, 212, 52, 14);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 18px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(label, bx + 106, 438);
+        ctx.textAlign = "left";
+      });
+
+      chestTexture.needsUpdate = true;
+    }
+
+    drawFace(0);
+    drawChest();
+// --- SINCRONIZACIÓN CON LA PESTAÑA DE PREDIAGNÓSTICO ---
+    function syncWithStreamlitData(data) {
+      if (!data) return;
+
+      // Actualizar valores internos que dibuja la pantalla 3D del pecho
+      vitals.temp = `${Number(data.temperatura).toFixed(1)} °C`;
+      vitals.hr = `${data.pulso} bpm`;
+      vitals.spo2 = `${data.oxigeno} %`;
+      vitals.weight = `${Number(data.peso).toFixed(1)} kg`;
+      vitals.height = `~${(Number(data.estatura) / 100).toFixed(2)} m`;
+
+      // Actualizar tarjetas del panel lateral si existen
+      const setEl = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setEl("vital-temp", vitals.temp);
+      setEl("vital-hr", vitals.hr);
+      setEl("vital-spo2", vitals.spo2);
+      setEl("vital-weight", vitals.weight);
+      setEl("vital-height", vitals.height);
+
+      // Si el paciente tiene alerta amarilla o roja, activar alerta visual en el robot
+      if (data.nivel_urgencia && data.nivel_urgencia !== "CÓDIGO VERDE") {
+        vitals.pill = `${data.nombre} · ${data.nivel_urgencia}`;
+        currentExpression = "reminder";
+      } else {
+        currentExpression = "cute";
+      }
+
+      // Redibujar ambas pantallas 3D al instante
+      drawFace(performance.now() / 1000);
+      drawChest();
+    }
+
+    // Ejecutar al cargar (por si Streamlit ya inyectó window.MEDIBOT_DATA)
+    if (window.MEDIBOT_DATA) {
+      syncWithStreamlitData(window.MEDIBOT_DATA);
+    }
+
+    // Escuchar actualizaciones en tiempo real
+    window.addEventListener("medibot:dataUpdated", (e) => {
+      syncWithStreamlitData(e.detail);
+    });
+
+    // --- 5. CONSTRUCCIÓN DEL ROBOT 3D (ESTRUCTURA ORIGINAL + CARA MONTADA POR FUERA) ---
+    const robotGroup = new THREE.Group();
+    scene.add(robotGroup);
+
+    const whiteMat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.25, metalness: 0.05 });
+    const blueMat = new THREE.MeshStandardMaterial({ color: "#38bdf8", roughness: 0.35, metalness: 0.08 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.35, metalness: 0.2 });
+    const wheelMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.8, metalness: 0.1 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: "#bae6fd",
+      transparent: true,
+      opacity: 0.45,
+      roughness: 0.15
+    });
+
+    function tagPart(group, msg) {
+      group.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          child.userData.toastMsg = msg;
+        }
+      });
+    }
+
+    // 1) Base con ruedas (NO bípeda) y báscula
+    const baseGroup = new THREE.Group();
+    baseGroup.position.y = 0.18;
+
+    const baseBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.68, 0.72, 0.24, 40),
+      whiteMat
+    );
+    baseGroup.add(baseBody);
+
+    const baseBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.70, 0.70, 0.045, 40),
+      blueMat
+    );
+    baseBand.position.y = -0.02;
+    baseGroup.add(baseBand);
+
+    // 4 ruedas visibles en la base
+    const wheelGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 24);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelPositions = [
+      [-0.58, -0.04, 0.32],
+      [0.58, -0.04, 0.32],
+      [-0.58, -0.04, -0.32],
+      [0.58, -0.04, -0.32]
+    ];
+    wheelPositions.forEach(([x, y, z]) => {
+      const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+      wheel.position.set(x, y, z);
+      baseGroup.add(wheel);
+    });
+
+    // Plataforma de báscula en la base
+    const scalePlate = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.26, 0.03, 28),
+      blueMat
+    );
+    scalePlate.scale.set(1.2, 1, 0.8);
+    scalePlate.position.set(0, 0.13, 0.42);
+    baseGroup.add(scalePlate);
+
+    tagPart(baseGroup, "Base con 4 llantas (movilidad sin piernas bípedas) y báscula para medir peso.");
+    robotGroup.add(baseGroup);
+
+    // 2) Cuerpo redondo (modificable) + pantalla interactiva + dispensador de pastillas
+    const bodyGroup = new THREE.Group();
+    bodyGroup.position.set(0, 1.05, 0);
+
+    const torsoSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.72, 40, 32),
+      whiteMat
+    );
+    torsoSphere.scale.set(1.04, 0.96, 0.96);
+    bodyGroup.add(torsoSphere);
+
+    // Detalles laterales azules
+    const sidePatchGeo = new THREE.SphereGeometry(0.26, 24, 20);
+    sidePatchGeo.scale(0.25, 1.1, 0.85);
+    const leftPatch = new THREE.Mesh(sidePatchGeo, blueMat);
+    leftPatch.position.set(-0.73, 0.02, 0);
+    const rightPatch = new THREE.Mesh(sidePatchGeo, blueMat);
+    rightPatch.position.set(0.73, 0.02, 0);
+    bodyGroup.add(leftPatch, rightPatch);
+
+    // Pantalla interactiva de prediagnóstico en el pecho (montada hacia afuera en +Z)
+    const chestScreenGroup = new THREE.Group();
+    chestScreenGroup.position.set(0, 0.16, 0.67);
+    chestScreenGroup.rotation.x = -0.14;
+
+    const chestFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(0.78, 0.52, 0.04),
+      darkMat
+    );
+    chestScreenGroup.add(chestFrame);
+
+    const chestDisplay = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.72, 0.46),
+      new THREE.MeshBasicMaterial({ map: chestTexture })
+    );
+    chestDisplay.position.z = 0.022;
+    chestScreenGroup.add(chestDisplay);
+    bodyGroup.add(chestScreenGroup);
+
+    // Dispensador de pastillas con bandeja deslizable y puerta translúcida
+    const pillGroup = new THREE.Group();
+    pillGroup.position.set(0, -0.32, 0.62);
+
+    const pillHousing = new THREE.Mesh(
+      new THREE.BoxGeometry(0.62, 0.22, 0.18),
+      darkMat
+    );
+    pillGroup.add(pillHousing);
+
+    const drawerGroup = new THREE.Group();
+    drawerGroup.position.set(0, -0.01, 0.02);
+
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.14, 0.18), whiteMat);
+    drawerGroup.add(tray);
+
+    const pillColors = ["#38bdf8", "#fb7185", "#34d399", "#fbbf24"];
+    pillColors.forEach((hex, idx) => {
+      const pill = new THREE.Mesh(
+        new THREE.SphereGeometry(0.035, 12, 12),
+        new THREE.MeshStandardMaterial({ color: hex, roughness: 0.3 })
+      );
+      pill.scale.set(1.4, 0.8, 0.8);
+      pill.position.set(-0.18 + idx * 0.12, 0.08, 0.03);
+      drawerGroup.add(pill);
+    });
+    pillGroup.add(drawerGroup);
+
+    const doorPivot = new THREE.Group();
+    doorPivot.position.set(0, -0.10, 0.10);
+    const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.20, 0.015), glassMat);
+    doorMesh.position.set(0, 0.10, 0);
+    doorPivot.add(doorMesh);
+    pillGroup.add(doorPivot);
+
+    bodyGroup.add(pillGroup);
+    tagPart(bodyGroup, "Cuerpo redondo con pantalla interactiva de prediagnóstico y dispensador de pastillas.");
+    robotGroup.add(bodyGroup);
+
+    // 3) Brazos articulados
+    function createArm(side) {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.78, 1.22, 0.02);
+
+      const joint = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 20), blueMat);
+      pivot.add(joint);
+
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.09, 0.42, 20), whiteMat);
+      upper.position.y = -0.22;
+      pivot.add(upper);
+
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 20), whiteMat);
+      hand.position.y = -0.45;
+      pivot.add(hand);
+
+      if (side > 0) {
+        // Sensor biomédico en el brazo derecho (temperatura, ritmo cardíaco, oxigenación, presión)
+        const sensor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, 0.12), blueMat);
+        sensor.position.set(0.08, -0.26, 0.02);
+        pivot.add(sensor);
+      }
+
+      return pivot;
+    }
+
+    const leftArmPivot = createArm(-1);
+    const rightArmPivot = createArm(1);
+    tagPart(leftArmPivot, "Brazo izquierdo articulado para asistencia.");
+    tagPart(rightArmPivot, "Brazo derecho con sensores de temperatura, ritmo cardíaco, oxigenación y presión.");
+    robotGroup.add(leftArmPivot, rightArmPivot);
+
+    // 4) Cabeza con pantalla facial FRONTAL EXTERIOR (sin hundirse ni tapar la cara)
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 1.98, 0.04);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.25, 0.16, 24), blueMat);
+    neck.position.set(0, -0.44, 0);
+    headGroup.add(neck);
+
+    // Cabeza redondeada base (radio 0.50 -> superficie frontal en z = +0.50)
+    const headSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.50, 36, 28),
+      whiteMat
+    );
+    headSphere.scale.set(1.12, 0.94, 0.96);
+    headGroup.add(headSphere);
+
+    // Montura de la pantalla facial colocada POR DELANTE de la esfera (z = +0.495, nunca adentro)
+    const faceMountGroup = new THREE.Group();
+    faceMountGroup.position.set(0, 0.02, 0.495);
+
+    const faceBezel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.76, 0.48, 0.045),
+      darkMat
+    );
+    faceMountGroup.add(faceBezel);
+
+    // Borde decorativo azul cielo alrededor de la pantalla facial
+    const faceBorder = new THREE.Mesh(
+      new THREE.BoxGeometry(0.79, 0.51, 0.025),
+      blueMat
+    );
+    faceBorder.position.z = -0.008;
+    faceMountGroup.add(faceBorder);
+
+    // Pantalla de la cara bien al frente (+0.025 sobre el bisel)
+    const faceScreenMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.70, 0.42),
+      new THREE.MeshBasicMaterial({ map: faceTexture })
+    );
+    faceScreenMesh.position.z = 0.025;
+    faceMountGroup.add(faceScreenMesh);
+
+    headGroup.add(faceMountGroup);
+    tagPart(headGroup, "Cabeza con pantalla facial frontal exterior y carita cute 🫰🏽🥹 100% visible.");
+    robotGroup.add(headGroup);
+
+    // --- 6. CÁMARAS (INCLUYENDO 'MODO CARA' CLARO Y CENTRADO) ---
+    const cameraPresets = {
+      face: { pos: new THREE.Vector3(0, 2.02, 1.85), target: new THREE.Vector3(0, 2.00, 0.52) },
+      overview: { pos: new THREE.Vector3(2.25, 1.75, 3.35), target: new THREE.Vector3(0, 1.15, 0.05) },
+      vitals: { pos: new THREE.Vector3(0.25, 1.24, 2.15), target: new THREE.Vector3(0, 1.20, 0.55) },
+      pills: { pos: new THREE.Vector3(0.35, 0.82, 2.05), target: new THREE.Vector3(0, 0.72, 0.55) },
+      wheels: { pos: new THREE.Vector3(1.75, 0.50, 2.05), target: new THREE.Vector3(0, 0.22, 0.15) }
+    };
+
+    let isTransitioning = false;
+    let desiredCamPos = cameraPresets.face.pos.clone();
+    let desiredTarget = cameraPresets.face.target.clone();
+
+    camera.position.copy(desiredCamPos);
+    controls.target.copy(desiredTarget);
+    controls.update();
+
+    controls.addEventListener("start", () => {
+      isTransitioning = false;
+    });
+
+    // Clic en el robot para mostrar información de la pieza
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    container.addEventListener("pointerdown", (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+
+    container.addEventListener("pointerup", (e) => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(robotGroup.children, true);
+      if (hits.length > 0 && hits[0].object.userData && hits[0].object.userData.toastMsg) {
+        showToast(hits[0].object.userData.toastMsg, "bg-sky-400");
+      }
+    });
+
+    // --- 7. INTERACTIVIDAD Y CONTROLES ---
+    let drawerOpen = false;
+    let currentDrawerZ = 0.02;
+    let currentDoorAngle = 0;
+
+    function setDrawer(open) {
+      drawerOpen = open;
+      document.getElementById("toggle-drawer-btn").textContent = drawerOpen ? "Cerrar Pastillero" : "Abrir Pastillero";
+      showToast(drawerOpen ? "Bandeja de pastillas abierta." : "Pastillero cerrado.", "bg-emerald-400");
+    }
+
+    document.getElementById("toggle-drawer-btn").addEventListener("click", () => setDrawer(!drawerOpen));
+
+    function setExpression(expr) {
+      currentExpression = expr;
+      document.querySelectorAll(".expr-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-expr") === expr;
+        btn.className = active
+          ? "expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white shadow-sm transition cursor-pointer"
+          : "expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer";
+      });
+      drawFace(performance.now() * 0.001);
+    }
+
+    document.querySelectorAll(".expr-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const expr = btn.getAttribute("data-expr");
+        setExpression(expr);
+        const labels = {
+          cute: "Carita Cute 🫰🏽🥹 activada en pantalla frontal.",
+          listening: "Modo Escuchando activado.",
+          speaking: "Modo Hablando activado.",
+          reminder: `Recordatorio de pastilla: ${vitals.pill}.`
+        };
+        showToast(labels[expr] || "Expresión actualizada.", "bg-sky-400");
+      });
+    });
+
+    // Botón 'Probar Voz (Demo)'
+    const voiceBtn = document.getElementById("voice-demo-btn");
+    voiceBtn.addEventListener("click", () => {
+      clearTimeout(voiceDemoTimer);
+      isVoiceDemoActive = true;
+      setExpression("speaking");
+      showToast("Demo de voz IA: 'Hola, puedo revisar tus signos vitales o recordarte tus pastillas.'", "bg-teal-400");
+
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance("Hola, soy Medibot. Estoy listo para ayudarte con tus signos vitales y tus pastillas.");
+          utter.lang = "es-ES";
+          utter.rate = 1.02;
+          window.speechSynthesis.speak(utter);
+        } catch (_) {}
+      }
+
+      voiceDemoTimer = setTimeout(() => {
+        isVoiceDemoActive = false;
+        setExpression("cute");
+      }, 3600);
+    });
+
+    // Botones de cámara
+    document.querySelectorAll(".cam-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-cam");
+        const preset = cameraPresets[key];
+        if (!preset) return;
+
+        desiredCamPos.copy(preset.pos);
+        desiredTarget.copy(preset.target);
+        isTransitioning = true;
+
+        document.querySelectorAll(".cam-btn").forEach((b) => {
+          const active = b.getAttribute("data-cam") === key;
+          b.className = active
+            ? "cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white transition cursor-pointer"
+            : "cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer";
+        });
+
+        if (key === "pills") {
+          setDrawer(true);
+        }
+      });
+    });
+
+    // Simular signos vitales
+    document.getElementById("sim-vitals-btn").addEventListener("click", () => {
+      vitals.temp = `${(36.3 + Math.random() * 0.6).toFixed(1)} °C`;
+      vitals.hr = `${Math.floor(68 + Math.random() * 18)} bpm`;
+      vitals.spo2 = `${Math.floor(97 + Math.random() * 3)} %`;
+      vitals.bp = `${Math.floor(112 + Math.random() * 12)}/${Math.floor(70 + Math.random() * 10)} mmHg`;
+      vitals.weight = `${(65 + Math.random() * 8).toFixed(1)} kg`;
+      vitals.height = `~${(1.62 + Math.random() * 0.14).toFixed(2)} m`;
+
+      document.getElementById("vital-temp").textContent = vitals.temp;
+      document.getElementById("vital-hr").textContent = vitals.hr;
+      document.getElementById("vital-spo2").textContent = vitals.spo2;
+      document.getElementById("vital-bp").textContent = vitals.bp;
+      document.getElementById("vital-weight").textContent = vitals.weight;
+      document.getElementById("vital-height").textContent = vitals.height;
+
+      drawChest();
+      showToast("Signos vitales actualizados en la pantalla del pecho.", "bg-teal-400");
+    });
+
+    // Pastilla específica
+    document.querySelectorAll(".pill-dispense-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        vitals.pill = btn.getAttribute("data-pill");
+        setExpression("reminder");
+        setDrawer(true);
+        drawChest();
+        showToast(`Recordatorio activo: ${vitals.pill}.`, "bg-amber-400");
+      });
+    });
+
+    // Panel lateral
+    const panel = document.getElementById("inspector-panel");
+    let panelOpen = false;
+    function togglePanel(open) {
+      panelOpen = open;
+      if (panelOpen) {
+        panel.classList.remove("translate-x-[115%]", "opacity-0", "pointer-events-none");
+        panel.classList.add("translate-x-0", "opacity-100", "pointer-events-auto");
+      } else {
+        panel.classList.add("translate-x-[115%]", "opacity-0", "pointer-events-none");
+        panel.classList.remove("translate-x-0", "opacity-100", "pointer-events-auto");
+      }
+    }
+
+    document.getElementById("toggle-panel-btn").addEventListener("click", () => togglePanel(!panelOpen));
+    document.getElementById("close-panel-btn").addEventListener("click", () => togglePanel(false));
+
+    // --- 8. REDIMENSIONAMIENTO Y ANIMACIÓN ---
+    function onResize() {
+      const w = container.clientWidth;
+      const h = Math.max(container.clientHeight, 1);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener("resize", onResize);
+
+    let lastTime = performance.now();
+    let lastFaceUpdate = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min((now - lastTime) * 0.001, 0.05);
+      lastTime = now;
+      const t = now * 0.001;
+
+      if (isTransitioning) {
+        const factor = 1 - Math.exp(-6.5 * dt);
+        camera.position.lerp(desiredCamPos, factor);
+        controls.target.lerp(desiredTarget, factor);
+        if (camera.position.distanceTo(desiredCamPos) < 0.015 && controls.target.distanceTo(desiredTarget) < 0.015) {
+          isTransitioning = false;
+        }
+      }
+      controls.update();
+
+      // Animación del pastillero
+      const targetAngle = drawerOpen ? Math.PI * 0.45 : 0;
+      const targetZ = drawerOpen ? 0.22 : 0.02;
+      currentDoorAngle += (targetAngle - currentDoorAngle) * (1 - Math.exp(-8 * dt));
+      currentDrawerZ += (targetZ - currentDrawerZ) * (1 - Math.exp(-8 * dt));
+      doorPivot.rotation.x = currentDoorAngle;
+      drawerGroup.position.z = currentDrawerZ;
+
+      // Movimientos suaves de cuerpo, cabeza y brazos
+      bodyGroup.position.y = 1.05 + Math.sin(t * 2.1) * 0.01;
+      headGroup.position.y = 1.98 + Math.sin(t * 2.1 + 0.3) * 0.014;
+      headGroup.rotation.y = Math.sin(t * 0.85) * 0.06;
+      leftArmPivot.rotation.x = Math.sin(t * 1.8) * 0.05;
+      rightArmPivot.rotation.x = -Math.sin(t * 1.8) * 0.05;
+
+      if (now - lastFaceUpdate > 65) {
+        drawFace(t);
+        lastFaceUpdate = now;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      onResize();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
