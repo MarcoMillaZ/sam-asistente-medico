@@ -26,6 +26,7 @@ def buscar_archivo_3d() -> str | None:
 
   prioritarios = [
       "medibot-3d.html",
+      "medibot-3d.html.html",
       "medibot-3d - Copy.html",
       "medibot-3d - Copy",
       "sam-3d.html",
@@ -137,6 +138,29 @@ def calcular_prediagnostico(
       " dificultad para respirar."
   )
   return reporte_medico, reporte_paciente, urgencia, badge_color
+
+
+def sincronizar_iframe_3d():
+  if not ARCHIVO_3D_ENCONTRADO:
+    return
+  payload_json = json.dumps(estado_paciente, ensure_ascii=False)
+  payload_url = quote(payload_json)
+  ruta_iframe = f"/sam_files/{quote(ARCHIVO_3D_ENCONTRADO)}?data={payload_url}"
+  js_code = f"""
+    (() => {{
+      const iframe = document.getElementById('sam-3d-frame');
+      if (!iframe) return;
+      const payload = {payload_json};
+      try {{
+        iframe.contentWindow?.postMessage({{ type: 'SAM_SYNC_DIAGNOSTICO', data: payload }}, '*');
+      }} catch (e) {{}}
+      const desiredSrc = {json.dumps(ruta_iframe)};
+      if (iframe.getAttribute('src') !== desiredSrc) {{
+        iframe.setAttribute('src', desiredSrc);
+      }}
+    }})();
+    """
+  ui.run_javascript(js_code)
 
 
 ui.dark_mode(False)
@@ -344,10 +368,6 @@ with seccion_3d:
       ui.label("Asistente Virtual 3D · SAM").classes(
           "text-lg font-bold text-[#172554]"
       )
-    ui.label(f"Archivo: {ARCHIVO_3D_ENCONTRADO or 'No encontrado'}").classes(
-        "text-xs font-medium text-[#1e3a8a] bg-white border border-slate-200"
-        " px-3 py-1 rounded-full"
-    )
 
   with ui.card().classes(
       "w-full bg-white border-2 border-[#1e3a8a]/20 rounded-2xl p-3 shadow-sm"
@@ -358,19 +378,16 @@ with seccion_3d:
           f"/sam_files/{quote(ARCHIVO_3D_ENCONTRADO)}?data={payload_url}"
       )
       ui.html(
-          f'<iframe src="{ruta_iframe}" '
+          f'<iframe id="sam-3d-frame" src="{ruta_iframe}" '
           'style="width:100%; height:720px; border:1px solid #cbd5e1;'
           ' border-radius:12px; display:block; background:#ffffff;" '
           'allow="microphone; camera; autoplay"></iframe>',
           sanitize=False,
       ).classes("w-full")
     else:
-      archivos_en_carpeta = (
-          ", ".join(os.listdir(BASE_DIR)) if os.path.exists(BASE_DIR) else "—"
-      )
       ui.label(
-          f"No se encontró el archivo 3D en {BASE_DIR}. Archivos detectados"
-          f" ahí: {archivos_en_carpeta}"
+          "No se encontró el archivo del Asistente Virtual 3D en la carpeta del"
+          " proyecto."
       ).classes("text-amber-700 font-semibold text-sm p-4")
 
 
@@ -378,6 +395,8 @@ def cambiar_pestana(e):
   es_3d = e.value == "Asistente 3D"
   seccion_diag.set_visibility(not es_3d)
   seccion_3d.set_visibility(es_3d)
+  if es_3d:
+    sincronizar_iframe_3d()
 
 
 tabs.on_value_change(cambiar_pestana)
@@ -400,6 +419,7 @@ def on_run():
   urgencia_badge.classes(
       replace=f"text-xs font-bold px-3 py-1 rounded-full border {badge_cls}"
   )
+  sincronizar_iframe_3d()
   ui.notify(
       f"SAM actualizó el prediagnóstico de {estado_paciente['nombre']}",
       type="positive",
