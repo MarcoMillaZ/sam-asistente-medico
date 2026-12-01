@@ -89,7 +89,7 @@
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
         </svg>
-        <span>Hablar</span>
+        <span id="voice-btn-label">Hablar</span>
       </button>
 
       <button
@@ -116,7 +116,7 @@
     </div>
   </div>
 
-  <!-- Panel lateral con controles médicos y las 15 funciones -->
+  <!-- Panel lateral con controles médicos, conversación y las 15 funciones -->
   <aside
     id="inspector-panel"
     class="fixed top-20 right-3 bottom-28 sm:bottom-24 z-20 w-[calc(100vw-1.5rem)] sm:w-96 max-w-md bg-white/92 backdrop-blur-xl border border-sky-200/80 shadow-2xl shadow-slate-900/15 rounded-3xl flex flex-col overflow-hidden transition-all duration-300 translate-x-[115%] opacity-0 pointer-events-none"
@@ -124,7 +124,7 @@
     <div class="p-4 border-b border-slate-200/70 flex items-center justify-between bg-gradient-to-r from-sky-50 to-teal-50">
       <div>
         <h2 class="text-sm font-bold text-slate-900">Panel Médico y Funciones</h2>
-        <p class="text-xs text-slate-500">Controles de SAM y checklist de 15 características</p>
+        <p class="text-xs text-slate-500">Conversación clínica, controles de SAM y 15 funciones</p>
       </div>
       <button
         id="close-panel-btn"
@@ -139,6 +139,32 @@
     </div>
 
     <div class="p-4 overflow-y-auto custom-scroll space-y-4 flex-1">
+      <!-- Conversación clínica con SAM -->
+      <div class="bg-slate-50/95 border border-sky-200/80 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-900">Consulta Conversacional con SAM</div>
+          <span id="conv-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">En espera</span>
+        </div>
+        <div id="chat-log" class="max-h-40 overflow-y-auto custom-scroll space-y-2 bg-white border border-slate-200/70 rounded-xl p-2.5 text-xs">
+          <div class="text-slate-500">Presiona <span class="font-semibold text-slate-700">Hablar</span> para iniciar la consulta por voz o escribe aquí abajo.</div>
+        </div>
+        <div class="flex gap-1.5">
+          <input
+            id="chat-text-input"
+            type="text"
+            placeholder="Escribe cómo te sientes o pregunta a SAM..."
+            class="flex-1 text-xs bg-white border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-sky-500"
+          />
+          <button
+            id="chat-send-btn"
+            type="button"
+            class="text-xs font-semibold px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white transition cursor-pointer"
+          >
+            Enviar
+          </button>
+        </div>
+      </div>
+
       <!-- Acciones rápidas -->
       <div class="bg-sky-50/80 border border-sky-200/80 rounded-2xl p-3.5 space-y-2.5">
         <div class="text-xs font-bold uppercase tracking-wider text-sky-800">Acciones de SAM</div>
@@ -273,7 +299,7 @@
   <script>
     /**
      * =========================================================================
-     * SAM 3D — ASISTENTE CLÍNICO CON PANTALLA FACIAL FRONTAL EXTERIOR
+     * SAM 3D — ASISTENTE CLÍNICO CONVERSACIONAL CON PANTALLA FRONTAL EXTERIOR
      * =========================================================================
      */
 
@@ -330,7 +356,7 @@
       toastTimeout = setTimeout(() => {
         toast.classList.remove("opacity-100", "translate-y-0");
         toast.classList.add("opacity-0", "-translate-y-2");
-      }, 3000);
+      }, 3600);
     }
 
     // --- 3. ESCENA THREE.JS ---
@@ -420,8 +446,10 @@
     chestTexture.anisotropy = 4;
 
     let currentExpression = "cute";
-    let isVoiceDemoActive = false;
-    let voiceDemoTimer = null;
+    let isSpeakingNow = false;
+    let conversationActive = false;
+    let hasGreetedOnce = false;
+    let lastSAMReply = "";
 
     const vitals = {
       paciente: "Paciente",
@@ -437,13 +465,17 @@
       pill: "Vitamina D (8:00 AM)"
     };
 
-    function getSpeechMessage() {
-      return `Hola ${vitals.paciente}, soy SAM. Tu clasificación actual es ${vitals.urgencia}, estado ${vitals.estado}, con temperatura de ${vitals.temp}, saturación de ${vitals.spo2} y frecuencia de ${vitals.hr}.`;
+    const conversationMemory = {
+      lastTopic: null,
+      turns: 0
+    };
+
+    function truncateText(str, maxLen) {
+      const clean = String(str || "").replace(/\s+/g, " ").trim();
+      if (clean.length <= maxLen) return clean;
+      return clean.slice(0, maxLen - 1) + "…";
     }
 
-    /**
-     * Dibuja una cara nítida, expresiva y sincronizada con SAM en el visor frontal.
-     */
     function drawFace(timeSec) {
       const ctx = faceCtx;
       const w = faceCanvas.width;
@@ -468,7 +500,7 @@
       const headerMap = {
         cute: `SAM · ${vitals.paciente.toUpperCase()} (${vitals.urgencia})`,
         listening: "SAM · ESCUCHANDO...",
-        speaking: "SAM · HABLANDO (IA)",
+        speaking: "SAM · HABLANDO",
         reminder: `PASTILLA: ${vitals.pill}`
       };
       ctx.fillText(headerMap[currentExpression] || headerMap.cute, 44, 54);
@@ -526,7 +558,7 @@
         });
       }
 
-      if (currentExpression === "listening" || isVoiceDemoActive) {
+      if (currentExpression === "listening" || isSpeakingNow) {
         const wave = Math.sin(timeSec * 9) * 8;
         ctx.strokeStyle = "#0ea5e9";
         ctx.lineWidth = 7;
@@ -539,7 +571,7 @@
       }
 
       const mouthY = h * 0.67;
-      if (currentExpression === "speaking" || isVoiceDemoActive) {
+      if (currentExpression === "speaking" || isSpeakingNow) {
         const mouthOpen = 12 + Math.abs(Math.sin(timeSec * 11)) * 22;
         ctx.fillStyle = "#f43f5e";
         ctx.beginPath();
@@ -564,12 +596,12 @@
 
       const subtitleMap = {
         cute: `Hola ${vitals.paciente}, soy SAM · ${vitals.estado}`,
-        listening: "Te escucho... dime tus síntomas o preguntas.",
-        speaking: `SAM: ${vitals.urgencia} (${vitals.estado}) · ${vitals.temp} · SpO2 ${vitals.spo2}`,
+        listening: "Te escucho... dime qué sientes o pregúntame.",
+        speaking: truncateText(lastSAMReply || `SAM · ${vitals.urgencia} (${vitals.estado})`, 66),
         reminder: `Toma tu dosis: ${vitals.pill}`
       };
       ctx.fillStyle = "#334155";
-      ctx.font = "600 22px Inter, sans-serif";
+      ctx.font = "600 21px Inter, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(subtitleMap[currentExpression] || subtitleMap.cute, w * 0.5, h - 42);
 
@@ -628,10 +660,12 @@
 
       ctx.fillStyle = "#f8fafc";
       ctx.font = "500 18px Inter, sans-serif";
-      const sintomaCorto = (vitals.sintomas || "Sin síntomas graves reportados.").slice(0, 62);
-      ctx.fillText(`Síntomas: ${sintomaCorto}`, 42, 382);
+      const textoPantalla = lastSAMReply
+        ? `SAM: ${truncateText(lastSAMReply, 60)}`
+        : `Síntomas: ${truncateText(vitals.sintomas || "Sin síntomas graves reportados.", 58)}`;
+      ctx.fillText(textoPantalla, 42, 382);
 
-      const chips = [vitals.urgencia, vitals.estado, "SAM Activo"];
+      const chips = [vitals.urgencia, vitals.estado, conversationActive ? "Escucha Activa" : "SAM Listo"];
       chips.forEach((label, i) => {
         const bx = 42 + i * 228;
         ctx.fillStyle = "#0ea5e9";
@@ -642,7 +676,7 @@
         ctx.fillStyle = "#ffffff";
         ctx.font = "700 17px Inter, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(label, bx + 106, 438);
+        ctx.fillText(truncateText(label, 18), bx + 106, 438);
         ctx.textAlign = "left";
       });
 
@@ -651,6 +685,241 @@
 
     drawFace(0);
     drawChest();
+
+    // --- 5. MOTOR CONVERSACIONAL CLÍNICO DE SAM ---
+    const chatLogEl = document.getElementById("chat-log");
+    const convBadgeEl = document.getElementById("conv-status-badge");
+    const voiceBtn = document.getElementById("voice-demo-btn");
+    const voiceBtnLabel = document.getElementById("voice-btn-label");
+
+    function setConvStatus(text, active) {
+      if (convBadgeEl) {
+        convBadgeEl.textContent = text;
+        convBadgeEl.className = active
+          ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800"
+          : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700";
+      }
+      if (voiceBtnLabel) {
+        voiceBtnLabel.textContent = active ? "Pausar" : "Hablar";
+      }
+    }
+
+    function appendChatBubble(sender, message) {
+      if (!chatLogEl) return;
+      if (chatLogEl.querySelector(".text-slate-500")) {
+        chatLogEl.innerHTML = "";
+      }
+      const isSAM = sender === "SAM";
+      const wrap = document.createElement("div");
+      wrap.className = isSAM
+        ? "bg-sky-50 border border-sky-200/80 text-slate-800 rounded-xl p-2"
+        : "bg-slate-100 text-slate-800 rounded-xl p-2 ml-4";
+      wrap.innerHTML = `<div class="font-bold text-[10px] uppercase tracking-wider ${isSAM ? "text-sky-700" : "text-slate-600"} mb-0.5">${sender}</div><div>${message}</div>`;
+      chatLogEl.appendChild(wrap);
+      chatLogEl.scrollTop = chatLogEl.scrollHeight;
+    }
+
+    function generarRespuestaClinicaSAM(userText) {
+      const q = String(userText || "").toLowerCase().trim();
+      conversationMemory.turns += 1;
+
+      if (!q) {
+        return `Tienes registrada una temperatura de ${vitals.temp}, saturación de ${vitals.spo2}, pulso de ${vitals.hr} y clasificación ${vitals.urgencia}. ¿Qué molestia quieres revisar conmigo?`;
+      }
+
+      if (q.includes("fiebre") || q.includes("calentura") || q.includes("temperatura") || q.includes("helado") || q.includes("escalofr")) {
+        conversationMemory.lastTopic = "fiebre";
+        return `Tu temperatura registrada es de ${vitals.temp}. Si sientes fiebre o escalofríos, mantente hidratado, en un lugar ventilado y vigila si sube de 38 grados. ¿Hace cuánto empezó y tienes dolor de cuerpo o garganta?`;
+      }
+
+      if (q.includes("cabeza") || q.includes("migraña") || q.includes("mareo") || q.includes("mareado") || q.includes("presión") || q.includes("presion")) {
+        conversationMemory.lastTopic = "neuro_presion";
+        return `El mareo o el dolor de cabeza pueden relacionarse con deshidratación, cansancio o cambios en la presión. Tu pulso actual es de ${vitals.hr} y la presión de referencia es ${vitals.bp}. ¿Sientes visión borrosa, náuseas o debilidad?`;
+      }
+
+      if (q.includes("respirar") || q.includes("aire") || q.includes("pecho") || q.includes("oxígeno") || q.includes("oxigeno") || q.includes("falta de aire")) {
+        conversationMemory.lastTopic = "respiracion";
+        return `Tu oxigenación registrada es de ${vitals.spo2}. Si notas dificultad para respirar o dolor opresivo en el pecho, siéntate con la espalda erguida y busca atención médica de inmediato. ¿Sientes opresión al respirar en este momento?`;
+      }
+
+      if (q.includes("corazón") || q.includes("corazon") || q.includes("taquicardia") || q.includes("pulso") || q.includes("latidos") || q.includes("acelerado")) {
+        conversationMemory.lastTopic = "cardiaco";
+        return `Tu frecuencia cardíaca registrada es de ${vitals.hr}. Si notas palpitaciones rápidas o irregulares, intenta respirar lento y profundo por unos minutos. ¿Apareció en reposo o después de algún esfuerzo?`;
+      }
+
+      if (q.includes("estómago") || q.includes("estomago") || q.includes("panza") || q.includes("náusea") || q.includes("nausea") || q.includes("vómito") || q.includes("vomito") || q.includes("diarrea")) {
+        conversationMemory.lastTopic = "digestivo";
+        return `Para molestias digestivas o náuseas, conviene tomar sorbos pequeños de agua o suero oral y evitar comidas pesadas. ¿Has podido tolerar líquidos hoy?`;
+      }
+
+      if (q.includes("pastilla") || q.includes("medicamento") || q.includes("dosis") || q.includes("recordatorio")) {
+        conversationMemory.lastTopic = "medicacion";
+        return `Tengo programado el recordatorio de ${vitals.pill}. Si deseas tomar tu dosis o revisar horarios, avísame para abrir el pastillero.`;
+      }
+
+      if (q.includes("signos") || q.includes("cómo estoy") || q.includes("como estoy") || q.includes("diagnóstico") || q.includes("diagnostico") || q.includes("prediagnóstico") || q.includes("prediagnostico")) {
+        conversationMemory.lastTopic = "resumen";
+        return `Tu estado actual es ${vitals.estado} bajo ${vitals.urgencia}, con temperatura de ${vitals.temp}, saturación de ${vitals.spo2} y ritmo de ${vitals.hr}. ¿Qué síntoma te preocupa más?`;
+      }
+
+      if (q.includes("gracias") || q.includes("bien") || q.includes("mejor")) {
+        return `Me alegra saberlo. Seguiré atento a tus signos vitales y a cualquier cambio que notes. ¿Deseas consultar algo más?`;
+      }
+
+      // Respuesta contextual cuando el paciente da detalles adicionales (duración, intensidad, etc.)
+      if (conversationMemory.lastTopic === "fiebre") {
+        return `Entendido. Con ese contexto y tu lectura de ${vitals.temp}, observa la evolución de la fiebre y consulta a un médico si persiste o empeora. ¿Tienes algún otro síntoma?`;
+      }
+      if (conversationMemory.lastTopic === "neuro_presion") {
+        return `Anotado. Evita levantarte de golpe y mantente hidratado mientras revisas cómo evolucionan esos mareos o molestias. ¿Hace cuánto te ocurre?`;
+      }
+      if (conversationMemory.lastTopic === "digestivo") {
+        return `De acuerdo. Mantén la hidratación constante y acude a valoración médica si hay dolor abdominal intenso o fiebre. ¿Hay algún otro síntoma que deba considerar?`;
+      }
+
+      return `Te escuché: "${truncateText(userText, 70)}". Con tu estado ${vitals.estado} y signos de ${vitals.temp} y ${vitals.spo2}, cuéntame desde cuándo lo sientes y si hay otras molestias.`;
+    }
+
+    // --- 6. RECONOCIMIENTO DE VOZ CONTINUO + SÍNTESIS SIN REPETIR SALUDO ---
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    let recognition = null;
+    let listeningLoopTimer = null;
+
+    function stopSpeechRecognition() {
+      clearTimeout(listeningLoopTimer);
+      if (recognition) {
+        try {
+          recognition.onend = null;
+          recognition.stop();
+        } catch (_) {}
+      }
+    }
+
+    function startSpeechRecognition() {
+      if (!conversationActive || !SpeechRecognitionAPI) return;
+      if (isSpeakingNow) return;
+
+      stopSpeechRecognition();
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = "es-ES";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        if (!isSpeakingNow && conversationActive) {
+          setExpression("listening");
+          setConvStatus("Escuchando", true);
+        }
+      };
+
+      recognition.onresult = (event) => {
+        const lastIdx = event.results.length - 1;
+        const transcript = event.results[lastIdx][0].transcript.trim();
+        if (!transcript) return;
+        appendChatBubble("Tú", transcript);
+        const reply = generarRespuestaClinicaSAM(transcript);
+        speakSAM(reply, { resumeListening: true });
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          conversationActive = false;
+          setConvStatus("Micrófono bloqueado", false);
+          setExpression("cute");
+          showToast("Permite el micrófono o escribe tu mensaje en el panel.", "bg-amber-400");
+        }
+      };
+
+      recognition.onend = () => {
+        if (conversationActive && !isSpeakingNow) {
+          listeningLoopTimer = setTimeout(() => {
+            if (conversationActive && !isSpeakingNow) {
+              startSpeechRecognition();
+            }
+          }, 250);
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (_) {}
+    }
+
+    function speakSAM(text, options = {}) {
+      const resumeListening = Boolean(options.resumeListening);
+      lastSAMReply = text;
+      appendChatBubble("SAM", text);
+      showToast(truncateText(text, 110), "bg-teal-400");
+      drawChest();
+
+      stopSpeechRecognition();
+      isSpeakingNow = true;
+      setExpression("speaking");
+      if (conversationActive) {
+        setConvStatus("Hablando", true);
+      }
+
+      const finishSpeaking = () => {
+        isSpeakingNow = false;
+        if (conversationActive && resumeListening) {
+          setExpression("listening");
+          setConvStatus("Escuchando", true);
+          startSpeechRecognition();
+        } else {
+          setExpression(vitals.urgencia !== "CÓDIGO VERDE" ? "reminder" : "cute");
+          if (!conversationActive) {
+            setConvStatus("En espera", false);
+          }
+        }
+      };
+
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = "es-ES";
+          utter.rate = 1.02;
+          utter.onend = finishSpeaking;
+          utter.onerror = finishSpeaking;
+          window.speechSynthesis.speak(utter);
+          setTimeout(() => {
+            if (isSpeakingNow) finishSpeaking();
+          }, Math.max(2500, text.length * 75));
+          return;
+        } catch (_) {}
+      }
+
+      setTimeout(finishSpeaking, Math.max(2200, text.length * 65));
+    }
+
+    function toggleConversationSession() {
+      if (conversationActive) {
+        conversationActive = false;
+        stopSpeechRecognition();
+        if ("speechSynthesis" in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        isSpeakingNow = false;
+        setConvStatus("Pausado", false);
+        setExpression(vitals.urgencia !== "CÓDIGO VERDE" ? "reminder" : "cute");
+        showToast("Conversación con SAM pausada.", "bg-slate-400");
+        return;
+      }
+
+      conversationActive = true;
+      setConvStatus("Iniciando", true);
+
+      if (!hasGreetedOnce) {
+        hasGreetedOnce = true;
+        const greeting = `Hola ${vitals.paciente}, soy SAM. Tu estado actual es ${vitals.estado} con temperatura de ${vitals.temp} y saturación de ${vitals.spo2}. ¿Cómo te sientes hoy?`;
+        speakSAM(greeting, { resumeListening: true });
+      } else {
+        setExpression("listening");
+        setConvStatus("Escuchando", true);
+        showToast("SAM está escuchando. Dime qué sientes o pregúntame.", "bg-teal-400");
+        startSpeechRecognition();
+      }
+    }
 
     // --- SINCRONIZACIÓN CON LA PESTAÑA DE PREDIAGNÓSTICO DE SAM ---
     function syncWithSAMData(data) {
@@ -677,11 +946,13 @@
       setEl("vital-weight", vitals.weight);
       setEl("vital-height", vitals.height);
 
-      if (data.nivel_urgencia && data.nivel_urgencia !== "CÓDIGO VERDE") {
-        vitals.pill = `${vitals.paciente} · ${vitals.urgencia}`;
-        currentExpression = "reminder";
-      } else {
-        currentExpression = "cute";
+      if (!isSpeakingNow && !conversationActive) {
+        if (data.nivel_urgencia && data.nivel_urgencia !== "CÓDIGO VERDE") {
+          vitals.pill = `${vitals.paciente} · ${vitals.urgencia}`;
+          currentExpression = "reminder";
+        } else {
+          currentExpression = "cute";
+        }
       }
 
       drawFace(performance.now() / 1000);
@@ -710,7 +981,7 @@
       syncWithSAMData(e.detail);
     });
 
-    // --- 5. CONSTRUCCIÓN DE SAM 3D ---
+    // --- 7. CONSTRUCCIÓN DE SAM 3D ---
     const robotGroup = new THREE.Group();
     scene.add(robotGroup);
 
@@ -925,7 +1196,7 @@
     tagPart(headGroup, "Cabeza de SAM con pantalla facial frontal exterior visible.");
     robotGroup.add(headGroup);
 
-    // --- 6. CÁMARAS ---
+    // --- 8. CÁMARAS ---
     const cameraPresets = {
       face: { pos: new THREE.Vector3(0, 2.02, 1.85), target: new THREE.Vector3(0, 2.00, 0.52) },
       overview: { pos: new THREE.Vector3(2.25, 1.75, 3.35), target: new THREE.Vector3(0, 1.15, 0.05) },
@@ -967,7 +1238,7 @@
       }
     });
 
-    // --- 7. INTERACTIVIDAD Y CONTROLES ---
+    // --- 9. INTERACTIVIDAD Y CONTROLES ---
     let drawerOpen = false;
     let currentDrawerZ = 0.02;
     let currentDoorAngle = 0;
@@ -1005,29 +1276,24 @@
       });
     });
 
-    // Botón 'Hablar'
-    const voiceBtn = document.getElementById("voice-demo-btn");
-    voiceBtn.addEventListener("click", () => {
-      clearTimeout(voiceDemoTimer);
-      isVoiceDemoActive = true;
-      setExpression("speaking");
-      const msg = getSpeechMessage();
-      showToast(msg, "bg-teal-400");
+    // Botón 'Hablar' / 'Pausar' para conversación continua
+    voiceBtn.addEventListener("click", toggleConversationSession);
 
-      if ("speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(msg);
-          utter.lang = "es-ES";
-          utter.rate = 1.02;
-          window.speechSynthesis.speak(utter);
-        } catch (_) {}
-      }
-
-      voiceDemoTimer = setTimeout(() => {
-        isVoiceDemoActive = false;
-        setExpression("cute");
-      }, 4200);
+    // Envío manual por texto en el panel
+    const chatInputEl = document.getElementById("chat-text-input");
+    const chatSendBtn = document.getElementById("chat-send-btn");
+    function handleTextChatSend() {
+      const val = (chatInputEl?.value || "").trim();
+      if (!val) return;
+      chatInputEl.value = "";
+      if (!hasGreetedOnce) hasGreetedOnce = true;
+      appendChatBubble("Tú", val);
+      const reply = generarRespuestaClinicaSAM(val);
+      speakSAM(reply, { resumeListening: conversationActive });
+    }
+    chatSendBtn?.addEventListener("click", handleTextChatSend);
+    chatInputEl?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleTextChatSend();
     });
 
     // Botones de cámara
@@ -1103,7 +1369,7 @@
     document.getElementById("toggle-panel-btn").addEventListener("click", () => togglePanel(!panelOpen));
     document.getElementById("close-panel-btn").addEventListener("click", () => togglePanel(false));
 
-    // --- 8. REDIMENSIONAMIENTO Y ANIMACIÓN ---
+    // --- 10. REDIMENSIONAMIENTO Y ANIMACIÓN ---
     function onResize() {
       const w = container.clientWidth;
       const h = Math.max(container.clientHeight, 1);
