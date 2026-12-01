@@ -1,5 +1,9 @@
-<!-- ... existing code ... -->
-  <title>Medibot 3D — Prototipo de Asistencia Médica</title>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAM 3D — Asistente Clínico</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -55,7 +59,7 @@
 </head>
 <body class="text-slate-800 antialiased">
   <!-- Contenedor principal 3D -->
-  <div id="scene-container" aria-label="Prototipo 3D interactivo de Medibot"></div>
+  <div id="scene-container" aria-label="Asistente 3D interactivo de SAM"></div>
 
   <!-- Barra superior -->
   <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
@@ -67,11 +71,11 @@
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Medibot 3D</h1>
-          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Prototipo Base</span>
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">SAM 3D</h1>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Asistente Clínico</span>
         </div>
         <p class="text-[11px] sm:text-xs text-slate-500 hidden sm:block">
-          Arrastra para rotar · Zoom con rueda o pellizco · Toca el robot para inspeccionar
+          Arrastra para rotar · Zoom con rueda o pellizco · Toca a SAM para inspeccionar
         </p>
       </div>
     </div>
@@ -85,7 +89,7 @@
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
         </svg>
-        <span>Probar Voz (Demo)</span>
+        <span>Hablar</span>
       </button>
 
       <button
@@ -120,7 +124,7 @@
     <div class="p-4 border-b border-slate-200/70 flex items-center justify-between bg-gradient-to-r from-sky-50 to-teal-50">
       <div>
         <h2 class="text-sm font-bold text-slate-900">Panel Médico y Funciones</h2>
-        <p class="text-xs text-slate-500">Controles del robot y checklist de 15 características</p>
+        <p class="text-xs text-slate-500">Controles de SAM y checklist de 15 características</p>
       </div>
       <button
         id="close-panel-btn"
@@ -137,7 +141,7 @@
     <div class="p-4 overflow-y-auto custom-scroll space-y-4 flex-1">
       <!-- Acciones rápidas -->
       <div class="bg-sky-50/80 border border-sky-200/80 rounded-2xl p-3.5 space-y-2.5">
-        <div class="text-xs font-bold uppercase tracking-wider text-sky-800">Acciones del Prototipo</div>
+        <div class="text-xs font-bold uppercase tracking-wider text-sky-800">Acciones de SAM</div>
         <div class="grid grid-cols-2 gap-2">
           <button
             id="toggle-drawer-btn"
@@ -214,14 +218,14 @@
 
   <!-- Controles inferiores: Expresiones y Vistas de Cámara -->
   <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-col items-center gap-2 pointer-events-none">
-    <!-- Expresiones faciales cute -->
+    <!-- Expresiones faciales -->
     <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 bg-white/90 backdrop-blur-md border border-sky-200/80 shadow-lg shadow-slate-900/10 rounded-2xl px-2.5 py-1.5 max-w-full">
       <button
         data-expr="cute"
         type="button"
         class="expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white shadow-sm transition cursor-pointer"
       >
-        Cute 🫰🏽🥹
+        Cara
       </button>
       <button
         data-expr="listening"
@@ -269,11 +273,11 @@
   <script>
     /**
      * =========================================================================
-     * MEDIBOT 3D — PROTOTIPO BASE CON PANTALLA FACIAL FRONTAL EXTERIOR
+     * SAM 3D — ASISTENTE CLÍNICO CON PANTALLA FACIAL FRONTAL EXTERIOR
      * =========================================================================
      */
 
-    // --- 1. LAS 15 CARACTERÍSTICAS DEL ROBOT ---
+    // --- 1. LAS 15 CARACTERÍSTICAS DE SAM ---
     const ROBOT_FEATURES = [
       { id: 1, title: "Medir la temperatura", detail: "Sensor térmico sin contacto integrado en el módulo del brazo.", tag: "Biometría" },
       { id: 2, title: "Medir los ritmos cardíacos", detail: "Lectura de pulsaciones por minuto (bpm) en tiempo real.", tag: "Biometría" },
@@ -288,7 +292,7 @@
       { id: 11, title: "Piernas NO bípedas (con llantas)", detail: "Desplazamiento sobre ruedas estables sin piernas.", tag: "Movilidad" },
       { id: 12, title: "Brazos", detail: "Brazos articulados para asistencia y entrega.", tag: "Estructura" },
       { id: 13, title: "Cuerpo redondo (modificable)", detail: "Cuerpo redondeado estilo cápsula adaptable.", tag: "Diseño" },
-      { id: 14, title: "Carita cute 🫰🏽🥹", detail: "Pantalla facial frontal montada por fuera, nítida y tierna.", tag: "Cara" },
+      { id: 14, title: "Expresión facial frontal", detail: "Pantalla facial frontal montada por fuera, nítida y expresiva.", tag: "Cara" },
       { id: 15, title: "Asistencia cercana y amigable", detail: "Interfaz visual clara y empática para el usuario.", tag: "UX" }
     ];
 
@@ -400,7 +404,7 @@
     floorGroup.add(floorRing);
     scene.add(floorGroup);
 
-    // --- 4. TEXTURAS EN CANVAS (CARA CUTE Y PANTALLA DEL PECHO) ---
+    // --- 4. TEXTURAS EN CANVAS (CARA Y PANTALLA DEL PECHO) ---
     const faceCanvas = document.createElement("canvas");
     faceCanvas.width = 1024;
     faceCanvas.height = 640;
@@ -420,6 +424,10 @@
     let voiceDemoTimer = null;
 
     const vitals = {
+      paciente: "Paciente",
+      urgencia: "CÓDIGO VERDE",
+      estado: "Estable",
+      sintomas: "Sin síntomas graves reportados.",
       temp: "36.6 °C",
       hr: "74 bpm",
       spo2: "98 %",
@@ -429,48 +437,47 @@
       pill: "Vitamina D (8:00 AM)"
     };
 
+    function getSpeechMessage() {
+      return `Hola ${vitals.paciente}, soy SAM. Tu clasificación actual es ${vitals.urgencia}, estado ${vitals.estado}, con temperatura de ${vitals.temp}, saturación de ${vitals.spo2} y frecuencia de ${vitals.hr}.`;
+    }
+
     /**
-     * Dibuja una cara kawaii nítida, expresiva y con gran contraste en el visor frontal.
+     * Dibuja una cara nítida, expresiva y sincronizada con SAM en el visor frontal.
      */
     function drawFace(timeSec) {
       const ctx = faceCtx;
       const w = faceCanvas.width;
       const h = faceCanvas.height;
 
-      // Fondo limpio y brillante para máxima legibilidad de la carita
       const grad = ctx.createLinearGradient(0, 0, 0, h);
       grad.addColorStop(0, "#f0f9ff");
       grad.addColorStop(1, "#e0f2fe");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Borde interior suave
       ctx.strokeStyle = currentExpression === "reminder" ? "#f59e0b" : "#38bdf8";
       ctx.lineWidth = 10;
       ctx.beginPath();
       ctx.roundRect(14, 14, w - 28, h - 28, 44);
       ctx.stroke();
 
-      // Barra superior de estado
       ctx.fillStyle = "#0f172a";
-      ctx.font = "700 24px Inter, sans-serif";
+      ctx.font = "700 22px Inter, sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       const headerMap = {
-        cute: "MEDIBOT · MODO CUTE 🫰🏽🥹",
-        listening: "MEDIBOT · ESCUCHANDO...",
-        speaking: "MEDIBOT · HABLANDO (IA)",
+        cute: `SAM · ${vitals.paciente.toUpperCase()} (${vitals.urgencia})`,
+        listening: "SAM · ESCUCHANDO...",
+        speaking: "SAM · HABLANDO (IA)",
         reminder: `PASTILLA: ${vitals.pill}`
       };
       ctx.fillText(headerMap[currentExpression] || headerMap.cute, 44, 54);
 
-      // Indicador de estado a la derecha
       ctx.fillStyle = currentExpression === "reminder" ? "#d97706" : "#0284c7";
       ctx.beginPath();
       ctx.arc(w - 54, 54, 14, 0, Math.PI * 2);
       ctx.fill();
 
-      // Parpadeo natural cada ~4 segundos
       const blinkPhase = timeSec % 4.0;
       const blinking = blinkPhase > 3.84 && currentExpression !== "listening";
 
@@ -478,14 +485,12 @@
       const rightEyeX = w * 0.70;
       const eyeY = h * 0.48;
 
-      // Mejillas tiernas rosadas
       ctx.fillStyle = "rgba(251, 113, 133, 0.42)";
       ctx.beginPath();
       ctx.ellipse(w * 0.17, h * 0.62, 56, 28, 0, 0, Math.PI * 2);
       ctx.ellipse(w * 0.83, h * 0.62, 56, 28, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Ojos cute
       if (blinking) {
         ctx.strokeStyle = "#0f172a";
         ctx.lineWidth = 12;
@@ -498,13 +503,11 @@
         ctx.stroke();
       } else {
         [leftEyeX, rightEyeX].forEach((ex) => {
-          // Ojo grande oscuro
           ctx.fillStyle = "#0f172a";
           ctx.beginPath();
           ctx.arc(ex, eyeY, 58, 0, Math.PI * 2);
           ctx.fill();
 
-          // Tono azul cielo interior
           ctx.fillStyle = "#0284c7";
           ctx.beginPath();
           ctx.arc(ex, eyeY + 8, 36, 0, Math.PI * 2);
@@ -515,7 +518,6 @@
           ctx.arc(ex, eyeY + 10, 22, 0, Math.PI * 2);
           ctx.fill();
 
-          // Brillos blancos (sparkles)
           ctx.fillStyle = "#ffffff";
           ctx.beginPath();
           ctx.arc(ex - 18, eyeY - 18, 17, 0, Math.PI * 2);
@@ -524,7 +526,6 @@
         });
       }
 
-      // Ondas si está escuchando o en demo de voz
       if (currentExpression === "listening" || isVoiceDemoActive) {
         const wave = Math.sin(timeSec * 9) * 8;
         ctx.strokeStyle = "#0ea5e9";
@@ -537,7 +538,6 @@
         });
       }
 
-      // Boca cute
       const mouthY = h * 0.67;
       if (currentExpression === "speaking" || isVoiceDemoActive) {
         const mouthOpen = 12 + Math.abs(Math.sin(timeSec * 11)) * 22;
@@ -554,7 +554,6 @@
         ctx.arc(w * 0.5, mouthY, 18, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        // Sonrisa tierna en "w" / curva suave
         ctx.strokeStyle = "#0f172a";
         ctx.lineWidth = 10;
         ctx.lineCap = "round";
@@ -563,15 +562,14 @@
         ctx.stroke();
       }
 
-      // Mensaje inferior claro
       const subtitleMap = {
-        cute: "¡Hola! ¿Cómo te sientes hoy? · 🫰🏽🥹",
+        cute: `Hola ${vitals.paciente}, soy SAM · ${vitals.estado}`,
         listening: "Te escucho... dime tus síntomas o preguntas.",
-        speaking: "Estoy analizando tus signos y síntomas con IA.",
+        speaking: `SAM: ${vitals.urgencia} (${vitals.estado}) · ${vitals.temp} · SpO2 ${vitals.spo2}`,
         reminder: `Toma tu dosis: ${vitals.pill}`
       };
       ctx.fillStyle = "#334155";
-      ctx.font = "600 24px Inter, sans-serif";
+      ctx.font = "600 22px Inter, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(subtitleMap[currentExpression] || subtitleMap.cute, w * 0.5, h - 42);
 
@@ -590,10 +588,10 @@
       ctx.fillRect(0, 0, w, 64);
 
       ctx.fillStyle = "#ffffff";
-      ctx.font = "800 24px Inter, sans-serif";
+      ctx.font = "800 22px Inter, sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText("MEDIBOT · PREDIAGNÓSTICO Y SIGNOS", 24, 32);
+      ctx.fillText(`SAM · ${vitals.urgencia} (${vitals.estado.toUpperCase()})`, 24, 32);
 
       const items = [
         { label: "TEMP", val: vitals.temp, color: "#38bdf8", x: 24, y: 86 },
@@ -626,13 +624,14 @@
 
       ctx.fillStyle = "#93c5fd";
       ctx.font = "700 18px Inter, sans-serif";
-      ctx.fillText("ASISTENTE DE PREDIAGNÓSTICO INTERACTIVO", 42, 346);
+      ctx.fillText(`PACIENTE: ${vitals.paciente.toUpperCase()} · ${vitals.urgencia}`, 42, 346);
 
       ctx.fillStyle = "#f8fafc";
-      ctx.font = "500 20px Inter, sans-serif";
-      ctx.fillText("Selecciona un síntoma o usa 'Probar Voz (Demo)':", 42, 382);
+      ctx.font = "500 18px Inter, sans-serif";
+      const sintomaCorto = (vitals.sintomas || "Sin síntomas graves reportados.").slice(0, 62);
+      ctx.fillText(`Síntomas: ${sintomaCorto}`, 42, 382);
 
-      const chips = ["Fiebre", "Dolor de cabeza", "Mareo / Presión"];
+      const chips = [vitals.urgencia, vitals.estado, "SAM Activo"];
       chips.forEach((label, i) => {
         const bx = 42 + i * 228;
         ctx.fillStyle = "#0ea5e9";
@@ -641,7 +640,7 @@
         ctx.fill();
 
         ctx.fillStyle = "#ffffff";
-        ctx.font = "700 18px Inter, sans-serif";
+        ctx.font = "700 17px Inter, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(label, bx + 106, 438);
         ctx.textAlign = "left";
@@ -652,18 +651,22 @@
 
     drawFace(0);
     drawChest();
-// --- SINCRONIZACIÓN CON LA PESTAÑA DE PREDIAGNÓSTICO ---
-    function syncWithStreamlitData(data) {
+
+    // --- SINCRONIZACIÓN CON LA PESTAÑA DE PREDIAGNÓSTICO DE SAM ---
+    function syncWithSAMData(data) {
       if (!data) return;
 
-      // Actualizar valores internos que dibuja la pantalla 3D del pecho
-      vitals.temp = `${Number(data.temperatura).toFixed(1)} °C`;
-      vitals.hr = `${data.pulso} bpm`;
-      vitals.spo2 = `${data.oxigeno} %`;
-      vitals.weight = `${Number(data.peso).toFixed(1)} kg`;
-      vitals.height = `~${(Number(data.estatura) / 100).toFixed(2)} m`;
+      if (data.nombre) vitals.paciente = String(data.nombre);
+      if (data.nivel_urgencia) vitals.urgencia = String(data.nivel_urgencia);
+      if (data.estado_clinico) vitals.estado = String(data.estado_clinico);
+      if (data.sintomas) vitals.sintomas = String(data.sintomas);
 
-      // Actualizar tarjetas del panel lateral si existen
+      if (data.temperatura !== undefined) vitals.temp = `${Number(data.temperatura).toFixed(1)} °C`;
+      if (data.pulso !== undefined) vitals.hr = `${data.pulso} bpm`;
+      if (data.oxigeno !== undefined) vitals.spo2 = `${data.oxigeno} %`;
+      if (data.peso !== undefined) vitals.weight = `${Number(data.peso).toFixed(1)} kg`;
+      if (data.estatura !== undefined) vitals.height = `~${(Number(data.estatura) / 100).toFixed(2)} m`;
+
       const setEl = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.textContent = val;
@@ -674,30 +677,40 @@
       setEl("vital-weight", vitals.weight);
       setEl("vital-height", vitals.height);
 
-      // Si el paciente tiene alerta amarilla o roja, activar alerta visual en el robot
       if (data.nivel_urgencia && data.nivel_urgencia !== "CÓDIGO VERDE") {
-        vitals.pill = `${data.nombre} · ${data.nivel_urgencia}`;
+        vitals.pill = `${vitals.paciente} · ${vitals.urgencia}`;
         currentExpression = "reminder";
       } else {
         currentExpression = "cute";
       }
 
-      // Redibujar ambas pantallas 3D al instante
       drawFace(performance.now() / 1000);
       drawChest();
     }
 
-    // Ejecutar al cargar (por si Streamlit ya inyectó window.MEDIBOT_DATA)
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const rawData = params.get("data");
+      if (rawData) {
+        syncWithSAMData(JSON.parse(decodeURIComponent(rawData)));
+      }
+    } catch (_) {}
+
     if (window.MEDIBOT_DATA) {
-      syncWithStreamlitData(window.MEDIBOT_DATA);
+      syncWithSAMData(window.MEDIBOT_DATA);
     }
 
-    // Escuchar actualizaciones en tiempo real
-    window.addEventListener("medibot:dataUpdated", (e) => {
-      syncWithStreamlitData(e.detail);
+    window.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "SAM_SYNC_DIAGNOSTICO") {
+        syncWithSAMData(event.data.data);
+      }
     });
 
-    // --- 5. CONSTRUCCIÓN DEL ROBOT 3D (ESTRUCTURA ORIGINAL + CARA MONTADA POR FUERA) ---
+    window.addEventListener("medibot:dataUpdated", (e) => {
+      syncWithSAMData(e.detail);
+    });
+
+    // --- 5. CONSTRUCCIÓN DE SAM 3D ---
     const robotGroup = new THREE.Group();
     scene.add(robotGroup);
 
@@ -739,7 +752,6 @@
     baseBand.position.y = -0.02;
     baseGroup.add(baseBand);
 
-    // 4 ruedas visibles en la base
     const wheelGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 24);
     wheelGeo.rotateZ(Math.PI / 2);
     const wheelPositions = [
@@ -754,7 +766,6 @@
       baseGroup.add(wheel);
     });
 
-    // Plataforma de báscula en la base
     const scalePlate = new THREE.Mesh(
       new THREE.CylinderGeometry(0.24, 0.26, 0.03, 28),
       blueMat
@@ -777,7 +788,6 @@
     torsoSphere.scale.set(1.04, 0.96, 0.96);
     bodyGroup.add(torsoSphere);
 
-    // Detalles laterales azules
     const sidePatchGeo = new THREE.SphereGeometry(0.26, 24, 20);
     sidePatchGeo.scale(0.25, 1.1, 0.85);
     const leftPatch = new THREE.Mesh(sidePatchGeo, blueMat);
@@ -786,7 +796,6 @@
     rightPatch.position.set(0.73, 0.02, 0);
     bodyGroup.add(leftPatch, rightPatch);
 
-    // Pantalla interactiva de prediagnóstico en el pecho (montada hacia afuera en +Z)
     const chestScreenGroup = new THREE.Group();
     chestScreenGroup.position.set(0, 0.16, 0.67);
     chestScreenGroup.rotation.x = -0.14;
@@ -805,7 +814,6 @@
     chestScreenGroup.add(chestDisplay);
     bodyGroup.add(chestScreenGroup);
 
-    // Dispensador de pastillas con bandeja deslizable y puerta translúcida
     const pillGroup = new THREE.Group();
     pillGroup.position.set(0, -0.32, 0.62);
 
@@ -861,7 +869,6 @@
       pivot.add(hand);
 
       if (side > 0) {
-        // Sensor biomédico en el brazo derecho (temperatura, ritmo cardíaco, oxigenación, presión)
         const sensor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, 0.12), blueMat);
         sensor.position.set(0.08, -0.26, 0.02);
         pivot.add(sensor);
@@ -876,7 +883,7 @@
     tagPart(rightArmPivot, "Brazo derecho con sensores de temperatura, ritmo cardíaco, oxigenación y presión.");
     robotGroup.add(leftArmPivot, rightArmPivot);
 
-    // 4) Cabeza con pantalla facial FRONTAL EXTERIOR (sin hundirse ni tapar la cara)
+    // 4) Cabeza con pantalla facial FRONTAL EXTERIOR
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 1.98, 0.04);
 
@@ -884,7 +891,6 @@
     neck.position.set(0, -0.44, 0);
     headGroup.add(neck);
 
-    // Cabeza redondeada base (radio 0.50 -> superficie frontal en z = +0.50)
     const headSphere = new THREE.Mesh(
       new THREE.SphereGeometry(0.50, 36, 28),
       whiteMat
@@ -892,7 +898,6 @@
     headSphere.scale.set(1.12, 0.94, 0.96);
     headGroup.add(headSphere);
 
-    // Montura de la pantalla facial colocada POR DELANTE de la esfera (z = +0.495, nunca adentro)
     const faceMountGroup = new THREE.Group();
     faceMountGroup.position.set(0, 0.02, 0.495);
 
@@ -902,7 +907,6 @@
     );
     faceMountGroup.add(faceBezel);
 
-    // Borde decorativo azul cielo alrededor de la pantalla facial
     const faceBorder = new THREE.Mesh(
       new THREE.BoxGeometry(0.79, 0.51, 0.025),
       blueMat
@@ -910,7 +914,6 @@
     faceBorder.position.z = -0.008;
     faceMountGroup.add(faceBorder);
 
-    // Pantalla de la cara bien al frente (+0.025 sobre el bisel)
     const faceScreenMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(0.70, 0.42),
       new THREE.MeshBasicMaterial({ map: faceTexture })
@@ -919,10 +922,10 @@
     faceMountGroup.add(faceScreenMesh);
 
     headGroup.add(faceMountGroup);
-    tagPart(headGroup, "Cabeza con pantalla facial frontal exterior y carita cute 🫰🏽🥹 100% visible.");
+    tagPart(headGroup, "Cabeza de SAM con pantalla facial frontal exterior visible.");
     robotGroup.add(headGroup);
 
-    // --- 6. CÁMARAS (INCLUYENDO 'MODO CARA' CLARO Y CENTRADO) ---
+    // --- 6. CÁMARAS ---
     const cameraPresets = {
       face: { pos: new THREE.Vector3(0, 2.02, 1.85), target: new THREE.Vector3(0, 2.00, 0.52) },
       overview: { pos: new THREE.Vector3(2.25, 1.75, 3.35), target: new THREE.Vector3(0, 1.15, 0.05) },
@@ -943,7 +946,6 @@
       isTransitioning = false;
     });
 
-    // Clic en el robot para mostrar información de la pieza
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downPos = { x: 0, y: 0 };
@@ -994,7 +996,7 @@
         const expr = btn.getAttribute("data-expr");
         setExpression(expr);
         const labels = {
-          cute: "Carita Cute 🫰🏽🥹 activada en pantalla frontal.",
+          cute: "Vista Cara activada en pantalla frontal de SAM.",
           listening: "Modo Escuchando activado.",
           speaking: "Modo Hablando activado.",
           reminder: `Recordatorio de pastilla: ${vitals.pill}.`
@@ -1003,18 +1005,19 @@
       });
     });
 
-    // Botón 'Probar Voz (Demo)'
+    // Botón 'Hablar'
     const voiceBtn = document.getElementById("voice-demo-btn");
     voiceBtn.addEventListener("click", () => {
       clearTimeout(voiceDemoTimer);
       isVoiceDemoActive = true;
       setExpression("speaking");
-      showToast("Demo de voz IA: 'Hola, puedo revisar tus signos vitales o recordarte tus pastillas.'", "bg-teal-400");
+      const msg = getSpeechMessage();
+      showToast(msg, "bg-teal-400");
 
       if ("speechSynthesis" in window) {
         try {
           window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance("Hola, soy Medibot. Estoy listo para ayudarte con tus signos vitales y tus pastillas.");
+          const utter = new SpeechSynthesisUtterance(msg);
           utter.lang = "es-ES";
           utter.rate = 1.02;
           window.speechSynthesis.speak(utter);
@@ -1024,7 +1027,7 @@
       voiceDemoTimer = setTimeout(() => {
         isVoiceDemoActive = false;
         setExpression("cute");
-      }, 3600);
+      }, 4200);
     });
 
     // Botones de cámara
@@ -1068,7 +1071,8 @@
       document.getElementById("vital-height").textContent = vitals.height;
 
       drawChest();
-      showToast("Signos vitales actualizados en la pantalla del pecho.", "bg-teal-400");
+      drawFace(performance.now() * 0.001);
+      showToast("Signos vitales actualizados en la pantalla de SAM.", "bg-teal-400");
     });
 
     // Pastilla específica
@@ -1129,7 +1133,6 @@
       }
       controls.update();
 
-      // Animación del pastillero
       const targetAngle = drawerOpen ? Math.PI * 0.45 : 0;
       const targetZ = drawerOpen ? 0.22 : 0.02;
       currentDoorAngle += (targetAngle - currentDoorAngle) * (1 - Math.exp(-8 * dt));
@@ -1137,7 +1140,6 @@
       doorPivot.rotation.x = currentDoorAngle;
       drawerGroup.position.z = currentDrawerZ;
 
-      // Movimientos suaves de cuerpo, cabeza y brazos
       bodyGroup.position.y = 1.05 + Math.sin(t * 2.1) * 0.01;
       headGroup.position.y = 1.98 + Math.sin(t * 2.1 + 0.3) * 0.014;
       headGroup.rotation.y = Math.sin(t * 0.85) * 0.06;
