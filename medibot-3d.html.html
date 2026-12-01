@@ -146,13 +146,13 @@
           <span id="conv-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">En espera</span>
         </div>
         <div id="chat-log" class="max-h-40 overflow-y-auto custom-scroll space-y-2 bg-white border border-slate-200/70 rounded-xl p-2.5 text-xs">
-          <div class="text-slate-500">Presiona <span class="font-semibold text-slate-700">Hablar</span> para iniciar la consulta por voz o escribe aquí abajo.</div>
+          <div class="text-slate-500">Presiona <span class="font-semibold text-slate-700">Hablar</span> para iniciar la conversación por voz o escribe aquí abajo.</div>
         </div>
         <div class="flex gap-1.5">
           <input
             id="chat-text-input"
             type="text"
-            placeholder="Escribe cómo te sientes o pregunta a SAM..."
+            placeholder="Cuéntale a SAM qué sientes o haz una pregunta..."
             class="flex-1 text-xs bg-white border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-sky-500"
           />
           <button
@@ -356,7 +356,7 @@
       toastTimeout = setTimeout(() => {
         toast.classList.remove("opacity-100", "translate-y-0");
         toast.classList.add("opacity-0", "-translate-y-2");
-      }, 3600);
+      }, 3800);
     }
 
     // --- 3. ESCENA THREE.JS ---
@@ -465,9 +465,9 @@
       pill: "Vitamina D (8:00 AM)"
     };
 
-    const conversationMemory = {
+    const chatState = {
       lastTopic: null,
-      turns: 0
+      history: []
     };
 
     function truncateText(str, maxLen) {
@@ -686,7 +686,7 @@
     drawFace(0);
     drawChest();
 
-    // --- 5. MOTOR CONVERSACIONAL CLÍNICO DE SAM ---
+    // --- 5. MOTOR CONVERSACIONAL CLÍNICO SIN REPETIR LO DICHO NI FRASES FIJAS ---
     const chatLogEl = document.getElementById("chat-log");
     const convBadgeEl = document.getElementById("conv-status-badge");
     const voiceBtn = document.getElementById("voice-demo-btn");
@@ -719,65 +719,106 @@
       chatLogEl.scrollTop = chatLogEl.scrollHeight;
     }
 
+    function pickUniqueOption(options) {
+      const unused = options.filter((opt) => !chatState.history.includes(opt));
+      const pool = unused.length > 0 ? unused : options;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      chatState.history.push(chosen);
+      if (chatState.history.length > 16) {
+        chatState.history.shift();
+      }
+      return chosen;
+    }
+
     function generarRespuestaClinicaSAM(userText) {
       const q = String(userText || "").toLowerCase().trim();
-      conversationMemory.turns += 1;
 
-      if (!q) {
-        return `Tienes registrada una temperatura de ${vitals.temp}, saturación de ${vitals.spo2}, pulso de ${vitals.hr} y clasificación ${vitals.urgencia}. ¿Qué molestia quieres revisar conmigo?`;
-      }
-
-      if (q.includes("fiebre") || q.includes("calentura") || q.includes("temperatura") || q.includes("helado") || q.includes("escalofr")) {
-        conversationMemory.lastTopic = "fiebre";
-        return `Tu temperatura registrada es de ${vitals.temp}. Si sientes fiebre o escalofríos, mantente hidratado, en un lugar ventilado y vigila si sube de 38 grados. ¿Hace cuánto empezó y tienes dolor de cuerpo o garganta?`;
+      if (q.includes("fiebre") || q.includes("calentura") || q.includes("temperatura") || q.includes("escalofr")) {
+        chatState.lastTopic = "fiebre";
+        return pickUniqueOption([
+          `Con tu lectura actual de ${vitals.temp}, conviene tomar líquidos y vigilar si el calor corporal sube. ¿Desde cuándo notas esa molestia?`,
+          `Si hay fiebre o escalofríos, mantenerte hidratado y en un lugar fresco ayuda bastante. ¿Sientes dolor de cuerpo, garganta o cabeza?`,
+          `Revisando tu registro de ${vitals.temp}, sería útil saber si ya tomaste algo para bajar la temperatura o si empezó hoy.`
+        ]);
       }
 
       if (q.includes("cabeza") || q.includes("migraña") || q.includes("mareo") || q.includes("mareado") || q.includes("presión") || q.includes("presion")) {
-        conversationMemory.lastTopic = "neuro_presion";
-        return `El mareo o el dolor de cabeza pueden relacionarse con deshidratación, cansancio o cambios en la presión. Tu pulso actual es de ${vitals.hr} y la presión de referencia es ${vitals.bp}. ¿Sientes visión borrosa, náuseas o debilidad?`;
+        chatState.lastTopic = "neuro_presion";
+        return pickUniqueOption([
+          `Ante mareos o dolor de cabeza, evita ponerte de pie de golpe y toma un poco de agua. ¿Sientes visión borrosa o debilidad?`,
+          `Tu pulso registrado es de ${vitals.hr} y la referencia de presión es ${vitals.bp}. ¿La molestia es punzante o más bien como pesadez?`,
+          `Cuando aparece mareo, descansar sentado unos minutos ayuda a orientarnos. ¿Te había pasado algo parecido en estos días?`
+        ]);
       }
 
       if (q.includes("respirar") || q.includes("aire") || q.includes("pecho") || q.includes("oxígeno") || q.includes("oxigeno") || q.includes("falta de aire")) {
-        conversationMemory.lastTopic = "respiracion";
-        return `Tu oxigenación registrada es de ${vitals.spo2}. Si notas dificultad para respirar o dolor opresivo en el pecho, siéntate con la espalda erguida y busca atención médica de inmediato. ¿Sientes opresión al respirar en este momento?`;
+        chatState.lastTopic = "respiracion";
+        return pickUniqueOption([
+          `Tu saturación actual es de ${vitals.spo2}. Si sientes falta de aire o presión en el pecho, mantente incorporado y busca valoración médica pronta.`,
+          `Cuidar la respiración es prioridad: con ${vitals.spo2} de saturación, ¿sientes silbido en el pecho, tos o cansancio al hablar?`
+        ]);
       }
 
-      if (q.includes("corazón") || q.includes("corazon") || q.includes("taquicardia") || q.includes("pulso") || q.includes("latidos") || q.includes("acelerado")) {
-        conversationMemory.lastTopic = "cardiaco";
-        return `Tu frecuencia cardíaca registrada es de ${vitals.hr}. Si notas palpitaciones rápidas o irregulares, intenta respirar lento y profundo por unos minutos. ¿Apareció en reposo o después de algún esfuerzo?`;
+      if (q.includes("corazón") || q.includes("corazon") || q.includes("pulso") || q.includes("latidos") || q.includes("acelerado")) {
+        chatState.lastTopic = "cardiaco";
+        return pickUniqueOption([
+          `El ritmo registrado es de ${vitals.hr}. Intenta hacer respiraciones lentas y profundas mientras me cuentas si estabas en reposo o moviéndote.`,
+          `Con ${vitals.hr} de frecuencia, ¿notas que los latidos van muy rápidos o se sienten irregulares?`
+        ]);
       }
 
       if (q.includes("estómago") || q.includes("estomago") || q.includes("panza") || q.includes("náusea") || q.includes("nausea") || q.includes("vómito") || q.includes("vomito") || q.includes("diarrea")) {
-        conversationMemory.lastTopic = "digestivo";
-        return `Para molestias digestivas o náuseas, conviene tomar sorbos pequeños de agua o suero oral y evitar comidas pesadas. ¿Has podido tolerar líquidos hoy?`;
+        chatState.lastTopic = "digestivo";
+        return pickUniqueOption([
+          `Para molestias digestivas, prueba sorbos pequeños de agua o suero oral en vez de tomar mucho de golpe. ¿Has tenido vómitos o dolor abdominal?`,
+          `Dale descanso al estómago con comidas suaves y buena hidratación. ¿Desde qué hora sientes esa molestia?`
+        ]);
       }
 
       if (q.includes("pastilla") || q.includes("medicamento") || q.includes("dosis") || q.includes("recordatorio")) {
-        conversationMemory.lastTopic = "medicacion";
-        return `Tengo programado el recordatorio de ${vitals.pill}. Si deseas tomar tu dosis o revisar horarios, avísame para abrir el pastillero.`;
+        chatState.lastTopic = "medicacion";
+        return pickUniqueOption([
+          `El recordatorio activo es ${vitals.pill}. ¿Quieres que abra el pastillero o necesitas revisar alguna otra toma?`,
+          `Tenemos programada la dosis de ${vitals.pill}. Avísame si ya la tomaste o si deseas activar otra.`
+        ]);
       }
 
-      if (q.includes("signos") || q.includes("cómo estoy") || q.includes("como estoy") || q.includes("diagnóstico") || q.includes("diagnostico") || q.includes("prediagnóstico") || q.includes("prediagnostico")) {
-        conversationMemory.lastTopic = "resumen";
-        return `Tu estado actual es ${vitals.estado} bajo ${vitals.urgencia}, con temperatura de ${vitals.temp}, saturación de ${vitals.spo2} y ritmo de ${vitals.hr}. ¿Qué síntoma te preocupa más?`;
+      if (q.includes("signos") || q.includes("cómo estoy") || q.includes("como estoy") || q.includes("prediagnóstico") || q.includes("prediagnostico") || q.includes("estado")) {
+        chatState.lastTopic = "resumen";
+        return pickUniqueOption([
+          `En tu prediagnóstico figuran ${vitals.temp} de temperatura, ${vitals.spo2} de saturación, ${vitals.hr} de pulso y clasificación ${vitals.urgencia}. ¿Qué te gustaría detallar?`,
+          `Ahora mismo estás en ${vitals.estado} (${vitals.urgencia}) con ${vitals.temp} y ${vitals.spo2}. ¿Hay algún síntoma nuevo que quieras agregar?`
+        ]);
       }
 
-      if (q.includes("gracias") || q.includes("bien") || q.includes("mejor")) {
-        return `Me alegra saberlo. Seguiré atento a tus signos vitales y a cualquier cambio que notes. ¿Deseas consultar algo más?`;
+      if (q.includes("gracias") || q.includes("bien") || q.includes("mejor") || q.includes("listo")) {
+        chatState.lastTopic = null;
+        return pickUniqueOption([
+          `Perfecto, aquí sigo pendiente si surge alguna molestia o duda nueva.`,
+          `Me alegra que vaya mejor. ¿Deseas revisar algún signo vital o recordatorio antes de cerrar?`
+        ]);
       }
 
-      // Respuesta contextual cuando el paciente da detalles adicionales (duración, intensidad, etc.)
-      if (conversationMemory.lastTopic === "fiebre") {
-        return `Entendido. Con ese contexto y tu lectura de ${vitals.temp}, observa la evolución de la fiebre y consulta a un médico si persiste o empeora. ¿Tienes algún otro síntoma?`;
-      }
-      if (conversationMemory.lastTopic === "neuro_presion") {
-        return `Anotado. Evita levantarte de golpe y mantente hidratado mientras revisas cómo evolucionan esos mareos o molestias. ¿Hace cuánto te ocurre?`;
-      }
-      if (conversationMemory.lastTopic === "digestivo") {
-        return `De acuerdo. Mantén la hidratación constante y acude a valoración médica si hay dolor abdominal intenso o fiebre. ¿Hay algún otro síntoma que deba considerar?`;
+      // Respuestas de seguimiento según el tema previo sin repetir tu frase
+      if (chatState.lastTopic === "fiebre") {
+        return pickUniqueOption([
+          `Ese dato ayuda a contextualizar tu registro de ${vitals.temp}. Si la fiebre persiste o notas decaimiento fuerte, conviene que lo vea un médico. ¿Tienes algún otro síntoma?`,
+          `Gracias por aclararlo. Sigue controlando la temperatura y mantén buena hidratación. ¿Hay alguna otra molestia?`
+        ]);
       }
 
-      return `Te escuché: "${truncateText(userText, 70)}". Con tu estado ${vitals.estado} y signos de ${vitals.temp} y ${vitals.spo2}, cuéntame desde cuándo lo sientes y si hay otras molestias.`;
+      if (chatState.lastTopic === "neuro_presion") {
+        return pickUniqueOption([
+          `Comprendido. Mantente hidratado y evita cambios bruscos de postura mientras vigiles esos síntomas. ¿Aparece alguna otra molestia?`,
+          `Gracias por contármelo. Si el mareo o el dolor de cabeza aumentan, busca atención médica. ¿Qué más has notado?`
+        ]);
+      }
+
+      return pickUniqueOption([
+        `Comprendo. Teniendo en cuenta tu estado ${vitals.estado} y signos de ${vitals.temp} y ${vitals.spo2}, ¿hace cuánto tiempo notaste ese cambio?`,
+        `Gracias por explicarlo. Para orientarte mejor en tu prediagnóstico, ¿sientes alguna otra molestia asociada como cansancio, dolor o fiebre?`,
+        `Anotado dentro del contexto de ${vitals.paciente}. ¿Cómo ha sido la intensidad de lo que me cuentas desde que empezó?`
+      ]);
     }
 
     // --- 6. RECONOCIMIENTO DE VOZ CONTINUO + SÍNTESIS SIN REPETIR SALUDO ---
@@ -849,7 +890,7 @@
       const resumeListening = Boolean(options.resumeListening);
       lastSAMReply = text;
       appendChatBubble("SAM", text);
-      showToast(truncateText(text, 110), "bg-teal-400");
+      showToast(truncateText(text, 115), "bg-teal-400");
       drawChest();
 
       stopSpeechRecognition();
@@ -911,12 +952,12 @@
 
       if (!hasGreetedOnce) {
         hasGreetedOnce = true;
-        const greeting = `Hola ${vitals.paciente}, soy SAM. Tu estado actual es ${vitals.estado} con temperatura de ${vitals.temp} y saturación de ${vitals.spo2}. ¿Cómo te sientes hoy?`;
+        const greeting = `Hola ${vitals.paciente}, soy SAM. Tu registro actual marca ${vitals.temp} de temperatura, ${vitals.spo2} de saturación y estado ${vitals.estado}. ¿Cómo te sientes hoy?`;
         speakSAM(greeting, { resumeListening: true });
       } else {
         setExpression("listening");
         setConvStatus("Escuchando", true);
-        showToast("SAM está escuchando. Dime qué sientes o pregúntame.", "bg-teal-400");
+        showToast("SAM está escuchando.", "bg-teal-400");
         startSpeechRecognition();
       }
     }
