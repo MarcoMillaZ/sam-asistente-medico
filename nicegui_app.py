@@ -49,6 +49,15 @@ def buscar_archivo_3d() -> str | None:
 ARCHIVO_3D_ENCONTRADO = buscar_archivo_3d()
 app.add_static_files("/sam_files", BASE_DIR)
 
+ANTECEDENTES_COMUNES = [
+    "Diabetes",
+    "Hipertensión",
+    "Presión baja",
+    "Asma / Respiratorio",
+    "Cardiopatía",
+    "Alergias",
+]
+
 estado_paciente = {
     "sistema": "SAM - Sistema de Asistencia Médica",
     "nombre": "Paciente",
@@ -60,13 +69,30 @@ estado_paciente = {
     "oxigeno": 98,
     "pulso": 75,
     "sintomas": "Sin síntomas graves reportados.",
+    "antecedentes": "Ninguno reportado.",
     "nivel_urgencia": "CÓDIGO VERDE",
     "estado_clinico": "Estable",
 }
 
 
+def formatear_antecedentes(seleccionados: list[str], extra: str) -> str:
+  partes = [item.strip() for item in (seleccionados or []) if item and item.strip()]
+  extra_limpio = (extra or "").strip()
+  if extra_limpio:
+    partes.append(extra_limpio)
+  return ", ".join(partes) if partes else "Ninguno reportado."
+
+
 def calcular_prediagnostico(
-    nombre, edad, peso, estatura, temperatura, oxigeno, pulso, sintomas
+    nombre,
+    edad,
+    peso,
+    estatura,
+    temperatura,
+    oxigeno,
+    pulso,
+    sintomas,
+    antecedentes_str="Ninguno reportado.",
 ):
   peso_val = float(peso or 60.0)
   estatura_val = float(estatura or 170.0)
@@ -76,6 +102,20 @@ def calcular_prediagnostico(
   edad_val = int(edad or 16)
   imc = peso_val / ((estatura_val / 100.0) ** 2)
 
+  ant_limpios = (antecedentes_str or "Ninguno reportado.").strip()
+  ant_lower = ant_limpios.lower()
+  sintomas_limpios = (
+      sintomas or "Sin síntomas graves reportados."
+  ).strip()
+  sint_lower = sintomas_limpios.lower()
+
+  tiene_diabetes = "diabetes" in ant_lower
+  tiene_hipertension = "hipertensión" in ant_lower or "hipertension" in ant_lower
+  tiene_presion_baja = "presión baja" in ant_lower or "presion baja" in ant_lower or "hipotensión" in ant_lower or "hipotension" in ant_lower
+  tiene_respiratorio = "asma" in ant_lower or "respiratorio" in ant_lower
+  tiene_cardiopatia = "cardiopatía" in ant_lower or "cardiopatia" in ant_lower or "corazón" in ant_lower or "corazon" in ant_lower
+
+  # Evaluación base de urgencia clínica
   if temp_val >= 38.5 or ox_val < 92 or pulso_val > 120 or pulso_val < 50:
     urgencia = "CÓDIGO ROJO"
     estado = "Urgente"
@@ -93,10 +133,54 @@ def calcular_prediagnostico(
     estado = "Estable"
     badge_color = "text-emerald-700 bg-emerald-50 border-emerald-200"
 
+  # Modulación según antecedentes médicos y síntomas asociados
+  alertas_antecedentes = []
+  if tiene_diabetes and (temp_val >= 37.8 or "fiebre" in sint_lower or "mareo" in sint_lower or "debilidad" in sint_lower or "sed" in sint_lower):
+    alertas_antecedentes.append(
+        "Paciente con **Diabetes**: vigilar glucosa, hidratación y signos de descompensación metabólica."
+    )
+    if urgencia == "CÓDIGO VERDE":
+      urgencia = "CÓDIGO AMARILLO"
+      estado = "Precaución (Antecedente metabólico)"
+      badge_color = "text-amber-700 bg-amber-50 border-amber-200"
+
+  if tiene_hipertension and (pulso_val > 100 or "cabeza" in sint_lower or "mareo" in sint_lower or "pecho" in sint_lower):
+    alertas_antecedentes.append(
+        "Paciente con **Hipertensión**: considerar control tensional y síntomas neurológicos o torácicos."
+    )
+    if urgencia == "CÓDIGO VERDE":
+      urgencia = "CÓDIGO AMARILLO"
+      estado = "Precaución (Control tensional)"
+      badge_color = "text-amber-700 bg-amber-50 border-amber-200"
+
+  if tiene_presion_baja and ("mareo" in sint_lower or "mareado" in sint_lower or "desmayo" in sint_lower or "debilidad" in sint_lower or "visión borrosa" in sint_lower or "vision borrosa" in sint_lower):
+    alertas_antecedentes.append(
+        "Paciente con **Presión baja**: evaluar ortostatismo, hidratación y riesgo de lipotimia."
+    )
+    if urgencia == "CÓDIGO VERDE":
+      urgencia = "CÓDIGO AMARILLO"
+      estado = "Precaución (Hipotensión)"
+      badge_color = "text-amber-700 bg-amber-50 border-amber-200"
+
+  if tiene_respiratorio and (ox_val < 96 or "aire" in sint_lower or "respirar" in sint_lower or "tos" in sint_lower or "silbido" in sint_lower):
+    alertas_antecedentes.append(
+        "Paciente con **Antecedente respiratorio**: vigilar mecánica ventilatoria y saturación SpO2."
+    )
+    if urgencia == "CÓDIGO VERDE":
+      urgencia = "CÓDIGO AMARILLO"
+      estado = "Precaución (Vía aérea)"
+      badge_color = "text-amber-700 bg-amber-50 border-amber-200"
+
+  if tiene_cardiopatia and (pulso_val > 95 or pulso_val < 60 or "pecho" in sint_lower or "palpit" in sint_lower):
+    alertas_antecedentes.append(
+        "Paciente con **Cardiopatía**: priorizar valoración médica ante cambios de frecuencia o molestia torácica."
+    )
+    if urgencia == "CÓDIGO VERDE":
+      urgencia = "CÓDIGO AMARILLO"
+      estado = "Precaución (Cardiovascular)"
+      badge_color = "text-amber-700 bg-amber-50 border-amber-200"
+
   nombre_limpio = (nombre or "Paciente").strip()
-  sintomas_limpios = (
-      sintomas or "Sin síntomas graves reportados."
-  ).strip()
 
   estado_paciente.update({
       "nombre": nombre_limpio,
@@ -108,34 +192,67 @@ def calcular_prediagnostico(
       "oxigeno": ox_val,
       "pulso": pulso_val,
       "sintomas": sintomas_limpios,
+      "antecedentes": ant_limpios,
       "nivel_urgencia": urgencia,
       "estado_clinico": estado,
   })
 
+  bloque_alertas = ""
+  if alertas_antecedentes:
+    bloque_alertas = "\n- **Consideraciones por antecedentes:**\n" + "\n".join(
+        f"  - {item}" for item in alertas_antecedentes
+    )
+
   reporte_medico = (
-      f"### Prediagnóstico · SAM\n"
+      f"### Prediagnóstico Clínico · SAM\n"
       f"- **Paciente:** {nombre_limpio} | **Edad:** {edad_val} años\n"
+      f"- **Antecedentes / Condiciones:** **{ant_limpios}**\n"
       f"- **Antropometría:** {peso_val} kg | {int(estatura_val)} cm | IMC"
       f" {imc:.2f} kg/m²\n"
       f"- **Clasificación:** **{urgencia}** ({estado})\n"
       f"- **Signos vitales:** {temp_val} °C | SpO2 {ox_val}% | Pulso"
       f" {pulso_val} lpm\n"
-      f"- **Síntomas reportados:** {sintomas_limpios}\n\n"
-      "*Prediagnóstico generado por SAM — Sistema de Asistencia Médica."
-      " Enviado a un médico profesional.*"
+      f"- **Síntomas reportados:** {sintomas_limpios}"
+      f"{bloque_alertas}\n\n"
+      "*Prediagnóstico generado por SAM — Sistema de Asistencia Médica para"
+      " revisión médica profesional.*"
+  )
+
+  recomendaciones_paciente = []
+  if tiene_diabetes:
+    recomendaciones_paciente.append(
+        "Como tienes **diabetes**, revisa tus niveles de glucosa si te sientes mal y no omitas tus indicaciones médicas ni tu hidratación."
+    )
+  if tiene_hipertension:
+    recomendaciones_paciente.append(
+        "Dado tu antecedente de **hipertensión**, evita esfuerzos bruscos y ten presente tu control de presión arterial."
+    )
+  if tiene_presion_baja:
+    recomendaciones_paciente.append(
+        "Por tu antecedente de **presión baja**, levántate despacio al pasar de estar acostado o sentado a de pie."
+    )
+  if not recomendaciones_paciente:
+    recomendaciones_paciente.append(
+        "Mantén una hidratación adecuada, descansa en un lugar cómodo y observa cómo evolucionan tus síntomas."
+    )
+
+  cierre_paciente = (
+      "Acude a valoración médica si aparece dificultad para respirar, dolor"
+      " en el pecho, fiebre persistente o mareos intensos."
+      if urgencia != "CÓDIGO VERDE"
+      else "Si notas cualquier cambio nuevo o molestia adicional, consúltalo"
+      " con un profesional de salud."
   )
 
   reporte_paciente = (
       f"### Reporte para el Paciente · {nombre_limpio}\n"
-      f"**SAM** ha analizado tus datos y constantes vitales para darte una"
-      " orientación clara:\n\n"
+      f"**SAM** ha revisado tus signos vitales y tus antecedentes"
+      f" (**{ant_limpios}**) para orientarte:\n\n"
       f"- **Temperatura:** {temp_val} °C\n"
       f"- **Oxigenación:** {ox_val}%\n"
       f"- **Frecuencia cardíaca:** {pulso_val} lpm\n"
       f"- **Estado general:** {estado}\n\n"
-      "Descansa en un lugar fresco, mantén una buena hidratación y busca"
-      " atención médica si presentas fiebre persistente, mareos intensos o"
-      " dificultad para respirar."
+      f"{' '.join(recomendaciones_paciente)} {cierre_paciente}"
   )
   return reporte_medico, reporte_paciente, urgencia, badge_color
 
@@ -216,7 +333,7 @@ seccion_diag = ui.column().classes("w-full max-w-7xl mx-auto px-4 sm:px-6 py-6")
 with seccion_diag:
   with ui.row().classes("w-full gap-6 items-start"):
     with ui.card().classes(
-        "w-full md:w-[420px] bg-white border border-slate-200/90"
+        "w-full md:w-[430px] bg-white border border-slate-200/90"
         " rounded-2xl p-6 gap-3.5 shadow-sm"
     ):
       with ui.row().classes("items-center justify-between w-full"):
@@ -262,6 +379,35 @@ with seccion_diag:
             .props("outlined dense color=indigo-10")
             .classes("flex-1")
         )
+
+      ui.separator().classes("bg-slate-200 my-1")
+      with ui.row().classes("items-center gap-1.5"):
+        ui.icon("history_edu", size="19px").classes("text-[#1e3a8a]")
+        ui.label("Antecedentes y Enfermedades").classes(
+            "text-sm font-bold text-[#172554]"
+        )
+
+      antecedentes_checks = {}
+      with ui.column().classes("w-full gap-1 bg-slate-50/90 border border-slate-200/80 rounded-xl p-3"):
+        ui.label("Selecciona condiciones médicas previas:").classes(
+            "text-xs font-semibold text-[#1e3a8a] mb-1"
+        )
+        with ui.row().classes("w-full gap-x-4 gap-y-1 flex-wrap"):
+          for cond in ANTECEDENTES_COMUNES:
+            antecedentes_checks[cond] = (
+                ui.checkbox(cond, value=False)
+                .props("dense color=indigo-10")
+                .classes("text-xs text-slate-700")
+            )
+
+      antecedentes_extra_in = (
+          ui.input(
+              "Otros antecedentes, enfermedades o medicamentos",
+              placeholder="Ej. Diabetes tipo 2, hipertensión, alergia a penicilina...",
+          )
+          .props("outlined dense color=indigo-10")
+          .classes("w-full")
+      )
 
       ui.separator().classes("bg-slate-200 my-1")
       with ui.row().classes("items-center gap-1.5"):
@@ -348,8 +494,8 @@ with seccion_diag:
       ):
         with ui.tab_panel(tab_med):
           med_out = ui.markdown(
-              "Completa los datos clínicos y presiona **EJECUTAR"
-              " PREDIAGNÓSTICO** para generar el reporte de **SAM**."
+              "Completa los datos clínicos y antecedentes, y presiona"
+              " **EJECUTAR PREDIAGNÓSTICO** para generar el reporte de **SAM**."
           ).classes("text-[#1e3a8a] text-sm leading-relaxed")
         with ui.tab_panel(tab_pac):
           pac_out = ui.markdown(
@@ -403,6 +549,13 @@ tabs.on_value_change(cambiar_pestana)
 
 
 def on_run():
+  seleccionados = [
+      cond for cond, chk in antecedentes_checks.items() if chk.value
+  ]
+  ant_resumen = formatear_antecedentes(
+      seleccionados, antecedentes_extra_in.value
+  )
+
   rm, rp, urg, badge_cls = calcular_prediagnostico(
       nombre_in.value,
       edad_in.value,
@@ -412,6 +565,7 @@ def on_run():
       oxigeno_in.value,
       pulso_in.value,
       sintomas_in.value,
+      ant_resumen,
   )
   med_out.set_content(rm)
   pac_out.set_content(rp)
