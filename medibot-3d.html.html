@@ -299,7 +299,7 @@
   <script>
     /**
      * =========================================================================
-     * SAM 3D — ASISTENTE CLÍNICO CONVERSACIONAL CON DETECCIÓN DE SILENCIO REAL
+     * SAM 3D — ASISTENTE CLÍNICO CONVERSACIONAL (LENGUAJE HUMANO Y TURNOS LIMPIOS)
      * =========================================================================
      */
 
@@ -459,7 +459,7 @@
     let currentExpression = "cute";
     let isSpeakingNow = false;
     let conversationActive = false;
-    let hasGreetedOnce = false;
+    let hasGreetedInSession = false;
     let lastSAMReply = "";
     let activeSubtitleChunk = "";
     let activeUserDraft = "";
@@ -515,8 +515,8 @@
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       const headerMap = {
-        cute: `SAM · ${vitals.paciente.toUpperCase()} (${vitals.urgencia})`,
-        listening: "SAM · ESCUCHANDO...",
+        cute: `SAM · ${vitals.paciente.toUpperCase()}`,
+        listening: "SAM · ESCUCHANDO",
         speaking: "SAM · HABLANDO",
         reminder: `PASTILLA: ${vitals.pill}`
       };
@@ -612,14 +612,14 @@
       }
 
       const subtitleMap = {
-        cute: `Hola ${vitals.paciente}, soy SAM · ${vitals.estado}`,
+        cute: "Listo para escucharte cuando quieras.",
         listening: activeUserDraft
           ? truncateText(activeUserDraft, 62)
-          : "Habla ahora con voz clara... te escucho.",
+          : "Te escucho con calma...",
         speaking: activeSubtitleChunk
           ? truncateText(activeSubtitleChunk, 64)
-          : truncateText(lastSAMReply || `SAM · ${vitals.urgencia}`, 64),
-        reminder: `Toma tu dosis: ${vitals.pill}`
+          : truncateText(lastSAMReply || "SAM", 64),
+        reminder: `Recordatorio: ${vitals.pill}`
       };
 
       ctx.fillStyle = "rgba(15, 23, 42, 0.08)";
@@ -713,7 +713,7 @@
     drawFace(0);
     drawChest();
 
-    // --- 5. MOTOR CONVERSACIONAL MÉDICO ENRIQUECIDO ---
+    // --- 5. MOTOR CONVERSACIONAL HUMANO (SIN NÚMEROS TÉCNICOS NI SALUDOS REPETIDOS) ---
     const chatLogEl = document.getElementById("chat-log");
     const convBadgeEl = document.getElementById("conv-status-badge");
     const voiceBtn = document.getElementById("voice-demo-btn");
@@ -747,7 +747,7 @@
       const pool = unused.length > 0 ? unused : options;
       const chosen = pool[Math.floor(Math.random() * pool.length)];
       chatState.history.push(chosen);
-      if (chatState.history.length > 20) {
+      if (chatState.history.length > 24) {
         chatState.history.shift();
       }
       return chosen;
@@ -771,28 +771,28 @@
       );
     }
 
-    function notaClinicaPorPerfil() {
+    function cuidadoPorAntecedentes() {
       const antLow = String(vitals.antecedentes || "").toLowerCase();
-      const notas = [];
+      const partes = [];
       if (vitals.sexo === "Niña/Niño" || Number(vitals.edad) < 12) {
-        notas.push("Al tratarse de un perfil pediátrico, evita automedicar y mantén supervisión de un adulto.");
+        partes.push("Como es un registro infantil, es importante que un adulto acompañe y no se automedique.");
       }
       if (antLow.includes("diabetes")) {
-        notas.push("Por tu antecedente de diabetes, te recomiendo medir tu glucosa capilar y mantener buena hidratación sin azúcares añadidos.");
+        partes.push("Dado que tienes diabetes, conviene revisar tu nivel de azúcar en sangre y mantenerte bien hidratado.");
       }
       if (antLow.includes("hipertensión") || antLow.includes("hipertension")) {
-        notas.push("Con antecedente de hipertensión, conviene medir tu presión arterial en reposo y evitar esfuerzos bruscos.");
+        partes.push("Por tu antecedente de presión alta, evita esfuerzos fuertes y mantén calma.");
       }
       if (antLow.includes("presión baja") || antLow.includes("presion baja")) {
-        notas.push("Dado tu historial de presión baja, hidrátate bien y evita levantarte rápido de la cama o silla.");
+        partes.push("Como tienes presión baja, procura ponerte de pie despacio y tomar líquidos.");
       }
       if (antLow.includes("asma") || antLow.includes("respiratorio")) {
-        notas.push("Con antecedente respiratorio, mantén a mano tu inhalador indicado y vigila si aparece silbido al respirar.");
+        partes.push("Con tu antecedente respiratorio, ten a la mano tu inhalador de uso habitual.");
       }
       if (antLow.includes("cardiopatía") || antLow.includes("cardiopatia")) {
-        notas.push("Por tu antecedente cardíaco, cualquier opresión en el pecho o palpitación sostenida requiere valoración médica pronta.");
+        partes.push("Por tu antecedente cardíaco, cualquier molestia en el pecho merece atención médica pronta.");
       }
-      return notas.length > 0 ? " " + notas[0] : "";
+      return partes.length > 0 ? " " + partes[0] : "";
     }
 
     function registrarSintoma(clave) {
@@ -803,124 +803,124 @@
 
     function generarRespuestaClinicaSAM(userText) {
       const q = String(userText || "").toLowerCase().trim();
-      const perfilExtra = notaClinicaPorPerfil();
+      const extraAnt = cuidadoPorAntecedentes();
 
       if (esDespedida(q)) {
         chatState.lastTopic = "despedida";
         return pickUniqueOption([
-          `Con mucho gusto, ${vitals.paciente}. Recuerda mantenerte hidratado y acudir a valoración médica si algún síntoma empeora. Me quedo atento unos segundos por si necesitas algo más.`,
-          `Para servirte, ${vitals.paciente}. Ya dejé registradas tus observaciones; cuídate mucho y avísame si surge otra duda.`
+          "Con gusto. Cuídate mucho, descansa e hidrátate bien, y busca atención médica si notas que algo empeora.",
+          "Para servirte. Si aparece cualquier molestia nueva o necesitas algo más, aquí estoy para ayudarte."
         ]);
       }
 
-      if (q.includes("hola") || q.includes("buenos días") || q.includes("buenos dias") || q.includes("buenas tardes") || q.includes("buenas noches")) {
+      // Si ya saludó en esta conversación, no repite saludo
+      if (q === "hola" || q === "hola sam" || q.startsWith("buenos días") || q.startsWith("buenos dias") || q.startsWith("buenas tardes") || q.startsWith("buenas noches")) {
+        if (!hasGreetedInSession) {
+          hasGreetedInSession = true;
+          return pickUniqueOption([
+            "Hola, ¿cómo te has sentido hoy? Cuéntame si tienes alguna molestia o en qué te puedo orientar.",
+            "Hola, dime qué te preocupa o cómo te sientes para poder ayudarte."
+          ]);
+        }
         return pickUniqueOption([
-          `Hola ${vitals.paciente}, qué gusto saludarte. Veo tus signos en ${vitals.temp} de temperatura y ${vitals.spo2} de saturación. Cuéntame con detalle qué molestia tienes o en qué puedo orientarte.`,
-          `Hola ${vitals.paciente}, estoy listo para ayudarte como asistente clínico. Dime qué síntomas sientes, desde cuándo empezaron y qué tan fuertes son.`
+          "Aquí sigo escuchándote. ¿Qué otra cosa te gustaría comentarme?",
+          "Dime, ¿sientes alguna molestia o tienes alguna duda sobre cómo cuidarte?"
         ]);
       }
 
-      if (q.includes("fiebre") || q.includes("calentura") || q.includes("temperatura") || q.includes("escalofr")) {
+      if (q.includes("fiebre") || q.includes("calentura") || q.includes("escalofr")) {
         chatState.lastTopic = "fiebre";
         registrarSintoma("fiebre");
         return pickUniqueOption([
-          `Tu temperatura registrada es de ${vitals.temp}. Te recomiendo hidratarte con agua o suero oral, usar ropa ligera y medir la temperatura cada 2 o 3 horas.${perfilExtra} ¿Tienes además dolor de garganta, tos o dolor muscular?`,
-          `Ante fiebre o escalofríos con ${vitals.temp} registrados, el reposo y los líquidos constantes ayudan a evitar deshidratación.${perfilExtra} ¿Desde cuándo empezó la calentura y ha ido subiendo?`
+          `Si sientes calentura o escalofríos, lo más útil es tomar agua o suero con frecuencia, usar ropa ligera y descansar.${extraAnt} ¿Desde cuándo empezaste a sentirte así?`,
+          `El cuerpo suele subir de temperatura cuando está combatiendo algo. Mantente hidratado y en un lugar fresco.${extraAnt} ¿Tienes dolor de cuerpo o de garganta?`
         ]);
       }
 
-      if (q.includes("cabeza") || q.includes("migraña") || q.includes("migrana") || q.includes("mareo") || q.includes("mareado") || q.includes("presión") || q.includes("presion")) {
-        chatState.lastTopic = "neuro_presion";
-        registrarSintoma("dolor de cabeza / mareo");
+      if (q.includes("cabeza") || q.includes("migraña") || q.includes("migrana") || q.includes("mareo") || q.includes("mareado")) {
+        chatState.lastTopic = "neuro";
+        registrarSintoma("dolor de cabeza o mareo");
         return pickUniqueOption([
-          `Para el mareo o dolor de cabeza, siéntate o recuéstate en un lugar tranquilo, evita pantallas brillantes y toma agua poco a poco.${perfilExtra} ¿Sientes que todo gira, visión borrosa o rigidez en el cuello?`,
-          `Con pulso de ${vitals.hr} y referencia ${vitals.bp}, conviene evitar cambios bruscos de postura y descansar unos minutos.${perfilExtra} ¿El dolor es en toda la cabeza o de un solo lado?`
+          `Cuando hay mareo o dolor de cabeza, conviene sentarte o acostarte un momento, tomar agua despacio y evitar movimientos bruscos.${extraAnt} ¿Sientes vista borrosa o náuseas?`,
+          `Descansa en un lugar tranquilo y evita forzar la vista mientras pasa.${extraAnt} ¿El dolor es leve o te resulta difícil concentrarte?`
         ]);
       }
 
       if (q.includes("garganta") || q.includes("tos") || q.includes("gripa") || q.includes("gripe") || q.includes("mocos") || q.includes("congestión") || q.includes("congestion")) {
         chatState.lastTopic = "respiratorio_alto";
-        registrarSintoma("síntomas respiratorios altos");
+        registrarSintoma("molestia de garganta o tos");
         return pickUniqueOption([
-          `Cuando hay molestia de garganta o tos, tomar líquidos tibios, hacer gárgaras con agua tibia y sal y evitar cambios bruscos de temperatura suele aliviar bastante.${perfilExtra} ¿Tienes flemas, fiebre o dificultad para tragar?`,
-          `Con ${vitals.spo2} de saturación de oxígeno, tu oxigenación se ve bien por ahora. Mantén buena hidratación y descanso vocal.${perfilExtra} ¿Cuántos días llevas con esos síntomas?`
+          `Para aliviar la garganta y la tos, tomar líquidos tibios y mantener hidratada la garganta ayuda bastante.${extraAnt} ¿Has sentido molestia al tragar o congestión?`,
+          `Descansa la voz y toma agua o infusiones tibias durante el día.${extraAnt} ¿Desde hace cuántos días notas esa molestia?`
         ]);
       }
 
-      if (q.includes("respirar") || q.includes("aire") || q.includes("pecho") || q.includes("oxígeno") || q.includes("oxigeno") || q.includes("falta de aire") || q.includes("ahogo")) {
+      if (q.includes("respirar") || q.includes("aire") || q.includes("pecho") || q.includes("falta de aire") || q.includes("ahogo")) {
         chatState.lastTopic = "respiracion";
-        registrarSintoma("dificultad respiratoria / pecho");
+        registrarSintoma("falta de aire o molestia en el pecho");
         return pickUniqueOption([
-          `Tu saturación actual marca ${vitals.spo2}. Si sientes falta de aire real o dolor opresivo en el pecho, siéntate incorporado, afloja ropa ajustada y busca atención médica de inmediato.${perfilExtra} ¿La sensación apareció en reposo o al hacer esfuerzo?`,
-          `La dificultad para respirar siempre merece prioridad clínica. Con ${vitals.spo2} registrados, ¿notas silbido en el pecho, latidos muy rápidos o coloración azulada en labios o uñas?`
+          `Si sientes falta de aire o presión en el pecho, siéntate derecho, respira despacio y busca valoración médica pronto.${extraAnt} ¿Te pasa al caminar o también estando quieto?`,
+          `Ante cualquier dificultad para respirar, es importante que te evalúe un médico sin esperar.${extraAnt} ¿Sientes silbido al respirar o dolor al inhalar?`
         ]);
       }
 
-      if (q.includes("corazón") || q.includes("corazon") || q.includes("pulso") || q.includes("latidos") || q.includes("acelerado") || q.includes("palpit")) {
+      if (q.includes("corazón") || q.includes("corazon") || q.includes("latidos") || q.includes("acelerado") || q.includes("palpit")) {
         chatState.lastTopic = "cardiaco";
-        registrarSintoma("palpitaciones");
+        registrarSintoma("latidos acelerados");
         return pickUniqueOption([
-          `Tu frecuencia cardíaca registrada es de ${vitals.hr}. Siéntate cómodo, inhala lento en 4 segundos y exhala en 6 segundos para ayudar a estabilizar el ritmo.${perfilExtra} ¿Tomaste cafeína, bebidas energéticas o hiciste ejercicio hace poco?`,
-          `Con ${vitals.hr}, observa si las palpitaciones duran varios minutos o vienen acompañadas de mareo o falta de aire.${perfilExtra} ¿Te había pasado antes?`
+          `Si notas el corazón acelerado, intenta respirar lento y profundo, evita bebidas con cafeína o energizantes y descansa un momento.${extraAnt} ¿Lo sientes desde hace rato o solo en momentos?`,
+          `Procura calmarte y respirar pausado mientras observas cómo te sientes.${extraAnt} ¿Viene acompañado de mareo o falta de aire?`
         ]);
       }
 
       if (q.includes("estómago") || q.includes("estomago") || q.includes("panza") || q.includes("abdomen") || q.includes("náusea") || q.includes("nausea") || q.includes("vómito") || q.includes("vomito") || q.includes("diarrea")) {
         chatState.lastTopic = "digestivo";
-        registrarSintoma("molestia digestiva");
+        registrarSintoma("molestia estomacal");
         return pickUniqueOption([
-          `En molestias estomacales, lo principal es reponer líquidos con sorbos pequeños de suero oral cada 10 o 15 minutos y evitar grasas, lácteos o irritantes.${perfilExtra} ¿El dolor es en la boca del estómago o más abajo hacia el lado derecho?`,
-          `Para cuidar el estómago, haz dieta blanda con arroz, plátano o tostadas y vigila que no haya fiebre ni deshidratación.${perfilExtra} ¿Cuántas veces has tenido malestar hoy?`
+          `Para el estómago, toma pequeños sorbos de agua o suero y come algo ligero, evitando comidas pesadas o muy condimentadas.${extraAnt} ¿Has tenido vómitos o dolor tipo cólico?`,
+          `Dale descanso al estómago con comidas suaves y buena hidratación.${extraAnt} ¿Desde qué hora empezó el malestar?`
         ]);
       }
 
       if (q.includes("cansado") || q.includes("cansancio") || q.includes("débil") || q.includes("debil") || q.includes("fatiga") || q.includes("sueño") || q.includes("sueno")) {
         chatState.lastTopic = "fatiga";
-        registrarSintoma("fatiga / debilidad");
+        registrarSintoma("cansancio o debilidad");
         return pickUniqueOption([
-          `El cansancio y la debilidad pueden relacionarse con deshidratación, falta de descanso, infecciones leves o variaciones de glucosa y presión.${perfilExtra} ¿Has comido y tomado suficiente agua hoy?`,
-          `Revisando tus constantes (${vitals.temp}, ${vitals.spo2}, ${vitals.hr}), conviene descansar, hidratarte y observar si aparece fiebre o mareo.${perfilExtra} ¿Desde cuándo te sientes así?`
+          `El cansancio y la debilidad suelen mejorar si repones líquidos, comes bien y duermes lo suficiente, aunque conviene observar si se suman otros síntomas.${extraAnt} ¿Has dormido o comido poco últimamente?`,
+          `Tómate un respiro, hidrátate y observa si el cansancio va a menos.${extraAnt} ¿Desde cuándo te sientes tan agotado?`
         ]);
       }
 
-      if (q.includes("qué me recomiendas") || q.includes("que me recomiendas") || q.includes("qué hago") || q.includes("que hago") || q.includes("consejo") || q.includes("recomendación") || q.includes("recomendacion")) {
-        const resumenSint = chatState.symptomsMentioned.length > 0
-          ? `considerando lo que me comentaste sobre ${chatState.symptomsMentioned.join(", ")}`
-          : `con tu estado actual (${vitals.estado})`;
+      if (q.includes("qué me recomiendas") || q.includes("que me recomiendas") || q.includes("qué hago") || q.includes("que hago") || q.includes("consejo") || q.includes("recomendación") || q.includes("recomendacion") || q.includes("ayuda")) {
+        const baseSint = chatState.symptomsMentioned.length > 0
+          ? `Por lo que me has contado sobre ${chatState.symptomsMentioned.join(" y ")}, `
+          : "";
         return pickUniqueOption([
-          `Mis recomendaciones prácticas ${resumenSint} son: mantener hidratación constante, descansar, vigilar tus signos vitales y no automedicarte sin valoración.${perfilExtra} Si notas fiebre alta, falta de aire o empeoramiento, acude a consulta médica.`,
-          `Te sugiero observar la evolución en las próximas horas, anotar cualquier cambio nuevo para tu médico y priorizar descanso e hidratación.${perfilExtra} ¿Quieres que revisemos algún síntoma específico?`
+          `${baseSint}te sugiero mantenerte bien hidratado, descansar, evitar automedicarte sin indicación y consultar con un médico si los síntomas empeoran o no ceden.${extraAnt}`,
+          `${baseSint}lo más prudente es cuidar tu descanso e hidratación, estar atento a cualquier cambio nuevo y acudir a revisión médica si notas señales de alarma.${extraAnt}`
         ]);
       }
 
       if (q.includes("pastilla") || q.includes("medicamento") || q.includes("dosis") || q.includes("recordatorio")) {
         chatState.lastTopic = "medicacion";
         return pickUniqueOption([
-          `El recordatorio activo es ${vitals.pill}. Recuerda tomar tus tratamientos únicamente según indicación médica y con agua suficiente. ¿Quieres que abra el pastillero ahora?`,
-          `Tengo programado ${vitals.pill}. Si quieres, puedo abrir la bandeja del pastillero o ayudarte a revisar tus signos antes de tomar tu dosis.`
+          `Tienes activo el recordatorio de ${vitals.pill}. Tómalo con agua y sigue siempre la dosis indicada por tu médico.`,
+          `Recuerda respetar los horarios y dosis indicadas para ${vitals.pill}. Si necesitas abrir el pastillero, avísame.`
         ]);
       }
 
-      if (q.includes("signos") || q.includes("cómo estoy") || q.includes("como estoy") || q.includes("prediagnóstico") || q.includes("prediagnostico") || q.includes("estado")) {
-        chatState.lastTopic = "resumen";
-        return pickUniqueOption([
-          `Tu resumen clínico actual marca ${vitals.temp} de temperatura, ${vitals.spo2} de oxigenación, ${vitals.hr} de pulso, antecedentes (${vitals.antecedentes}) y clasificación ${vitals.urgencia}.${perfilExtra} ¿Qué detalle te gustaría analizar?`,
-          `Actualmente estás en ${vitals.estado} (${vitals.urgencia}). Si tienes algún síntoma que no esté anotado, cuéntamelo para orientarte mejor.`
-        ]);
-      }
-
-      // Respuesta de seguimiento contextual para conversación fluida
-      const contextoPrevio = chatState.symptomsMentioned.length > 0
-        ? `Teniendo en cuenta ${chatState.symptomsMentioned.join(" y ")}, `
+      // Conversación general fluida y natural sin repetir datos del reporte
+      const contexto = chatState.symptomsMentioned.length > 0
+        ? `Tomando en cuenta ${chatState.symptomsMentioned.join(" y ")}, `
         : "";
       return pickUniqueOption([
-        `${contextoPrevio}gracias por detallarlo. En una escala del 1 al 10, ¿qué tan intensa sientes esa molestia y qué la mejora o la empeora?${perfilExtra}`,
-        `${contextoPrevio}entiendo lo que me explicas. Para darte mejores recomendaciones de cuidado, ¿has tomado algún medicamento hoy o notaste algún otro síntoma?${perfilExtra}`,
-        `${contextoPrevio}eso ayuda mucho a contextualizar tu consulta con tus signos de ${vitals.temp} y ${vitals.spo2}. ¿Desde hace cuántas horas o días empezó?`
+        `${contexto}entiendo. ¿Qué tan molesto te resulta y qué hace que se sienta mejor o peor?${extraAnt}`,
+        `${contexto}gracias por contármelo. ¿Has notado algún otro cambio en tu cuerpo o en tu ánimo hoy?${extraAnt}`,
+        `${contexto}comprendo. ¿Desde cuándo notas esa sensación?${extraAnt}`
       ]);
     }
 
-    // --- 6. ESCUCHA POR TURNOS LIMPIOS (EVITA QUE SE QUEDE ATORADO O ESCUCHANDO RUIDO INFINITO) ---
+    // --- 6. TURNOS LIMPIOS (NUNCA ENCADENA PREGUNTAS NI REPITE SALUDOS) ---
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
     let recognition = null;
     let capturedTranscript = "";
@@ -929,8 +929,8 @@
     let speechEndSilenceTimeout = null;
     let subtitleSyncTimer = null;
 
-    const WAIT_FOR_FIRST_WORD_MS = 5200; // Si en 5.2s no empiezas a hablar, SAM se apaga solo y vuelve a Cara
-    const SILENCE_AFTER_SPEECH_MS = 1450; // Espera 1.45s tras tu última palabra para asegurarse de que terminaste
+    const WAIT_FOR_FIRST_WORD_MS = 5000;
+    const SILENCE_AFTER_SPEECH_MS = 1450;
 
     function clearAllVoiceTimers() {
       clearTimeout(noSpeechTimeout);
@@ -981,15 +981,13 @@
       appendChatBubble("Tú", finalPrompt);
       const despedida = esDespedida(finalPrompt);
       const reply = generarRespuestaClinicaSAM(finalPrompt);
-      speakSAM(reply, {
-        resumeListening: !despedida,
-        afterGoodbye: despedida
-      });
+      // Tras responder una vez, espera a que tú vuelvas a hablar (o se apaga si no hablas); NUNCA encadena otra respuesta sola
+      speakSAM(reply, { resumeListening: !despedida });
     }
 
     function startSingleListenTurn(isFollowUp = false) {
       if (!SpeechRecognitionAPI) {
-        showToast("Tu navegador no soporta reconocimiento de voz; usa el cuadro de texto del panel.", "bg-amber-400", 4500);
+        showToast("Tu navegador no soporta voz; escribe tu mensaje en el panel.", "bg-amber-400", 4000);
         stopListeningAndGoIdle();
         return;
       }
@@ -1004,7 +1002,7 @@
 
       recognition = new SpeechRecognitionAPI();
       recognition.lang = "es-ES";
-      recognition.continuous = false; // Un turno limpio por vez: evita bucles infinitos por ruido de fondo
+      recognition.continuous = false;
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
 
@@ -1013,7 +1011,6 @@
         setExpression("listening");
         setConvStatus("Escuchando", true);
 
-        // Si pasan ~5.2 segundos sin que nadie empiece a hablar, se apaga automáticamente
         clearTimeout(noSpeechTimeout);
         noSpeechTimeout = setTimeout(() => {
           if (!hasHeardAnySpeech && !capturedTranscript && conversationActive && !isSpeakingNow) {
@@ -1050,10 +1047,9 @@
       recognition.onerror = (event) => {
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
           stopListeningAndGoIdle();
-          showToast("Permite el acceso al micrófono en tu navegador o escribe en el panel.", "bg-amber-400", 4500);
+          showToast("Permite el micrófono en tu navegador o escribe en el panel.", "bg-amber-400", 4500);
           return;
         }
-        // En 'no-speech' o 'aborted', apagamos limpiamente sin responder cosas inventadas
         stopListeningAndGoIdle();
       };
 
@@ -1064,7 +1060,6 @@
         if (capturedTranscript) {
           finalizeTurnAndRespond();
         } else {
-          // Si terminó el turno y no se detectó ninguna palabra, SAM se apaga solo
           stopListeningAndGoIdle();
         }
       };
@@ -1126,7 +1121,6 @@
         hideToastAfter(2200);
 
         if (resumeListening) {
-          // Pausa breve de 350ms tras terminar de hablar para que el micrófono no capture el eco de la bocina
           setTimeout(() => {
             startSingleListenTurn(true);
           }, 350);
@@ -1175,19 +1169,14 @@
     }
 
     function onTalkButtonPressed() {
-      // Si ya está hablando o escuchando, ignora clics repetidos accidentales; si está inactivo, inicia limpio
       if (isSpeakingNow) return;
-      if (conversationActive) {
-        // Reinicia el turno de escucha fresco por si el micrófono no captó al primer intento
-        startSingleListenTurn(false);
-        return;
-      }
 
-      if (!hasGreetedOnce) {
-        hasGreetedOnce = true;
-        const greeting = `Hola ${vitals.paciente}, soy SAM. Tu registro marca ${vitals.temp} de temperatura, ${vitals.spo2} de saturación y estado ${vitals.estado}. Cuéntame qué sientes o cómo puedo ayudarte hoy.`;
+      if (!hasGreetedInSession) {
+        hasGreetedInSession = true;
+        const greeting = "Hola, dime cómo te sientes hoy o qué te gustaría consultar.";
         speakSAM(greeting, { resumeListening: true });
       } else {
+        // Ya saludó antes: entra directo a escuchar sin volver a saludar
         startSingleListenTurn(false);
       }
     }
@@ -1550,17 +1539,14 @@
       });
     });
 
-    // Botón 'Hablar'
     voiceBtn.addEventListener("click", onTalkButtonPressed);
 
-    // Envío manual por texto en el panel
     const chatInputEl = document.getElementById("chat-text-input");
     const chatSendBtn = document.getElementById("chat-send-btn");
     function handleTextChatSend() {
       const val = (chatInputEl?.value || "").trim();
       if (!val) return;
       chatInputEl.value = "";
-      if (!hasGreetedOnce) hasGreetedOnce = true;
       appendChatBubble("Tú", val);
       const despedida = esDespedida(val);
       const reply = generarRespuestaClinicaSAM(val);
@@ -1571,7 +1557,6 @@
       if (e.key === "Enter") handleTextChatSend();
     });
 
-    // Botones de cámara
     document.querySelectorAll(".cam-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.getAttribute("data-cam");
@@ -1595,7 +1580,6 @@
       });
     });
 
-    // Simular signos vitales
     document.getElementById("sim-vitals-btn").addEventListener("click", () => {
       vitals.temp = `${(36.3 + Math.random() * 0.6).toFixed(1)} °C`;
       vitals.hr = `${Math.floor(68 + Math.random() * 18)} bpm`;
@@ -1616,7 +1600,6 @@
       showToast("Signos vitales actualizados en la pantalla de SAM.", "bg-teal-400", 3000);
     });
 
-    // Pastilla específica
     document.querySelectorAll(".pill-dispense-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         vitals.pill = btn.getAttribute("data-pill");
@@ -1627,7 +1610,6 @@
       });
     });
 
-    // Panel lateral
     const panel = document.getElementById("inspector-panel");
     let panelOpen = false;
     function togglePanel(open) {
@@ -1644,7 +1626,6 @@
     document.getElementById("toggle-panel-btn").addEventListener("click", () => togglePanel(!panelOpen));
     document.getElementById("close-panel-btn").addEventListener("click", () => togglePanel(false));
 
-    // --- 10. REDIMENSIONAMIENTO Y ANIMACIÓN ---
     function onResize() {
       const w = container.clientWidth;
       const h = Math.max(container.clientHeight, 1);
