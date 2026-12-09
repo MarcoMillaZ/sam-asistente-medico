@@ -276,7 +276,7 @@
       </button>
     </div>
 
-    <!-- Vistas de cámara (incluye 'Modo Cara' enfocado en la pantalla frontal) -->
+    <!-- Vistas de cámara -->
     <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 bg-slate-900/90 backdrop-blur-md text-white border border-white/10 shadow-xl rounded-2xl px-2.5 py-1.5 max-w-full">
       <button data-cam="face" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white transition cursor-pointer">
         Modo Cara
@@ -299,7 +299,7 @@
   <script>
     /**
      * =========================================================================
-     * SAM 3D — ASISTENTE CLÍNICO CONVERSACIONAL (LENGUAJE HUMANO Y TURNOS LIMPIOS)
+     * SAM 3D — ASISTENTE DE ASISTENCIA MÉDICA CONVERSACIONAL
      * =========================================================================
      */
 
@@ -399,7 +399,6 @@
     controls.maxPolarAngle = Math.PI * 0.485;
     controls.minPolarAngle = 0.22;
 
-    // Luces
     const hemiLight = new THREE.HemisphereLight("#ffffff", "#b8d9f2", 0.95);
     scene.add(hemiLight);
 
@@ -422,7 +421,6 @@
     rimLight.position.set(-4.0, 3.0, -3.5);
     scene.add(rimLight);
 
-    // Suelo
     const floorGroup = new THREE.Group();
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(7.5, 64),
@@ -441,7 +439,7 @@
     floorGroup.add(floorRing);
     scene.add(floorGroup);
 
-    // --- 4. TEXTURAS EN CANVAS (CARA Y PANTALLA DEL PECHO) ---
+    // --- 4. TEXTURAS EN CANVAS ---
     const faceCanvas = document.createElement("canvas");
     faceCanvas.width = 1024;
     faceCanvas.height = 640;
@@ -459,7 +457,7 @@
     let currentExpression = "cute";
     let isSpeakingNow = false;
     let conversationActive = false;
-    let hasGreetedInSession = false;
+    let hasIntroducedSelf = false;
     let lastSAMReply = "";
     let activeSubtitleChunk = "";
     let activeUserDraft = "";
@@ -481,10 +479,11 @@
       pill: "Vitamina D (8:00 AM)"
     };
 
-    const chatState = {
-      lastTopic: null,
-      symptomsMentioned: [],
-      history: []
+    const clinicalDialog = {
+      topic: null,       // 'garganta' | 'fiebre' | 'cabeza' | 'respiracion' | 'corazon' | 'estomago' | 'fatiga' | 'general'
+      step: 0,           // avanza paso a paso para no repetir jamás la misma pregunta
+      notes: [],         // datos que va contando el paciente
+      usedReplies: []    // historial para cero repeticiones
     };
 
     function truncateText(str, maxLen) {
@@ -713,7 +712,7 @@
     drawFace(0);
     drawChest();
 
-    // --- 5. MOTOR CONVERSACIONAL HUMANO (SIN NÚMEROS TÉCNICOS NI SALUDOS REPETIDOS) ---
+    // --- 5. MOTOR DE CONVERSACIÓN MÉDICA PROGRESIVA (SIN MULETILLAS NI PREGUNTAS ABSURDAS) ---
     const chatLogEl = document.getElementById("chat-log");
     const convBadgeEl = document.getElementById("conv-status-badge");
     const voiceBtn = document.getElementById("voice-demo-btn");
@@ -742,15 +741,15 @@
       chatLogEl.scrollTop = chatLogEl.scrollHeight;
     }
 
-    function pickUniqueOption(options) {
-      const unused = options.filter((opt) => !chatState.history.includes(opt));
-      const pool = unused.length > 0 ? unused : options;
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      chatState.history.push(chosen);
-      if (chatState.history.length > 24) {
-        chatState.history.shift();
+    function pickNeverRepeated(candidates) {
+      const fresh = candidates.filter((c) => !clinicalDialog.usedReplies.includes(c));
+      const pool = fresh.length > 0 ? fresh : candidates;
+      const selected = pool[Math.floor(Math.random() * pool.length)];
+      clinicalDialog.usedReplies.push(selected);
+      if (clinicalDialog.usedReplies.length > 30) {
+        clinicalDialog.usedReplies.shift();
       }
-      return chosen;
+      return selected;
     }
 
     function esDespedida(texto) {
@@ -771,156 +770,201 @@
       );
     }
 
-    function cuidadoPorAntecedentes() {
-      const antLow = String(vitals.antecedentes || "").toLowerCase();
-      const partes = [];
+    function notaAntecedentes() {
+      const ant = String(vitals.antecedentes || "").toLowerCase();
       if (vitals.sexo === "Niña/Niño" || Number(vitals.edad) < 12) {
-        partes.push("Como es un registro infantil, es importante que un adulto acompañe y no se automedique.");
+        return " Al ser un paciente menor de edad, recuerda siempre contar con supervisión de un adulto y evitar automedicación.";
       }
-      if (antLow.includes("diabetes")) {
-        partes.push("Dado que tienes diabetes, conviene revisar tu nivel de azúcar en sangre y mantenerte bien hidratado.");
+      if (ant.includes("diabetes")) {
+        return " Por tu diabetes, vigila también tu nivel de azúcar y mantente bien hidratado.";
       }
-      if (antLow.includes("hipertensión") || antLow.includes("hipertension")) {
-        partes.push("Por tu antecedente de presión alta, evita esfuerzos fuertes y mantén calma.");
+      if (ant.includes("hipertensión") || ant.includes("hipertension")) {
+        return " Con tu antecedente de presión alta, procura descansar y evitar esfuerzos bruscos.";
       }
-      if (antLow.includes("presión baja") || antLow.includes("presion baja")) {
-        partes.push("Como tienes presión baja, procura ponerte de pie despacio y tomar líquidos.");
+      if (ant.includes("asma") || ant.includes("respiratorio")) {
+        return " Por tu antecedente respiratorio, ten cerca tu inhalador indicado por si notas silbido o cierre en el pecho.";
       }
-      if (antLow.includes("asma") || antLow.includes("respiratorio")) {
-        partes.push("Con tu antecedente respiratorio, ten a la mano tu inhalador de uso habitual.");
-      }
-      if (antLow.includes("cardiopatía") || antLow.includes("cardiopatia")) {
-        partes.push("Por tu antecedente cardíaco, cualquier molestia en el pecho merece atención médica pronta.");
-      }
-      return partes.length > 0 ? " " + partes[0] : "";
+      return "";
     }
 
-    function registrarSintoma(clave) {
-      if (!chatState.symptomsMentioned.includes(clave)) {
-        chatState.symptomsMentioned.push(clave);
+    function detectarTemaClinico(q) {
+      if (q.includes("garganta") || q.includes("tos") || q.includes("gripa") || q.includes("gripe") || q.includes("mocos") || q.includes("congestión") || q.includes("congestion") || q.includes("tragar") || q.includes("flema")) {
+        return "garganta";
       }
+      if (q.includes("fiebre") || q.includes("calentura") || q.includes("escalofr")) {
+        return "fiebre";
+      }
+      if (q.includes("cabeza") || q.includes("migraña") || q.includes("migrana") || q.includes("mareo") || q.includes("mareado")) {
+        return "cabeza";
+      }
+      if (q.includes("respirar") || q.includes("aire") || q.includes("pecho") || q.includes("falta de aire") || q.includes("ahogo")) {
+        return "respiracion";
+      }
+      if (q.includes("corazón") || q.includes("corazon") || q.includes("latidos") || q.includes("acelerado") || q.includes("palpit")) {
+        return "corazon";
+      }
+      if (q.includes("estómago") || q.includes("estomago") || q.includes("panza") || q.includes("abdomen") || q.includes("náusea") || q.includes("nausea") || q.includes("vómito") || q.includes("vomito") || q.includes("diarrea")) {
+        return "estomago";
+      }
+      if (q.includes("cansado") || q.includes("cansancio") || q.includes("débil") || q.includes("debil") || q.includes("fatiga")) {
+        return "fatiga";
+      }
+      return null;
+    }
+
+    function responderPorTemaYPaso(tema, q, extraAnt) {
+      const step = clinicalDialog.step;
+      clinicalDialog.step += 1;
+
+      if (tema === "garganta") {
+        if (step === 0) {
+          return `Entiendo, la molestia en la garganta suele irritar bastante. Para orientarte mejor: ¿tienes también fiebre, dolor de cuerpo o congestión nasal?`;
+        }
+        if (step === 1) {
+          return `Gracias por decírmelo. ¿La molestia es más bien ardor al tragar, o también tienes tos seca o con flemas?`;
+        }
+        if (step === 2) {
+          return `Con lo que me cuentas, te recomiendo tomar abundante agua o infusiones tibias, hacer gárgaras suaves con agua tibia y sal, descansar la voz y evitar bebidas muy frías o irritantes.${extraAnt} Si aparece fiebre alta, placas blancas en la garganta o dificultad para respirar, acude a consulta médica.`;
+        }
+        return `Además de mantener la garganta hidratada y descansar, observa si en las próximas 24 a 48 horas mejora poco a poco.${extraAnt} ¿Te gustaría preguntarme algo más sobre cómo cuidarte o sobre tus medicamentos?`;
+      }
+
+      if (tema === "fiebre") {
+        if (step === 0) {
+          return `Comprendo. Cuando hay calentura o escalofríos, ¿desde hace cuántas horas empezaste a sentirte así y tienes algún otro síntoma como dolor de garganta o malestar estomacal?`;
+        }
+        if (step === 1) {
+          return `Te recomiendo hidratarte constantemente con agua o suero oral, usar ropa ligera y descansar en un lugar ventilado.${extraAnt} Si la fiebre sube mucho o dura más de dos días, lo ideal es que te revise un médico.`;
+        }
+        return `Recuerda no abrigarte en exceso si tienes escalofríos y vigilar cómo evolucionas durante el día.${extraAnt} ¿Tienes alguna otra molestia que quieras comentarme?`;
+      }
+
+      if (tema === "cabeza") {
+        if (step === 0) {
+          return `Entiendo. Para ubicar mejor el dolor de cabeza o mareo: ¿sientes punzadas, pesadez en toda la cabeza o sensación de que todo da vueltas?`;
+        }
+        if (step === 1) {
+          return `Procura descansar en un sitio tranquilo con poca luz, tomar agua despacio y evitar pantallas por un rato.${extraAnt} ¿El dolor apareció de golpe o fue aumentando poco a poco?`;
+        }
+        return `Si el dolor de cabeza es muy intenso, no cede con descanso o se acompaña de visión borrosa, vómito o debilidad, acude a valoración médica de inmediato.${extraAnt}`;
+      }
+
+      if (tema === "respiracion") {
+        if (step === 0) {
+          return `La falta de aire o presión en el pecho requiere atención cuidadosa. Siéntate derecho, respira despacio y dime: ¿lo sientes incluso estando en reposo o solo al caminar?`;
+        }
+        return `Ante cualquier dificultad real para respirar o dolor opresivo en el pecho, no esperes en casa: busca atención médica de urgencia de inmediato.${extraAnt}`;
+      }
+
+      if (tema === "corazon") {
+        if (step === 0) {
+          return `Si notas latidos acelerados, siéntate cómodo e inhala lento por la nariz y exhala despacio por la boca. ¿Tomaste café, bebidas energéticas o hiciste esfuerzo físico hace poco?`;
+        }
+        return `Mantén reposo unos minutos y observa si se calma. Si las palpitaciones continúan o sientes mareo o falta de aire, acude a revisión médica pronto.${extraAnt}`;
+      }
+
+      if (tema === "estomago") {
+        if (step === 0) {
+          return `Entiendo el malestar estomacal. ¿Es más bien acidez o ardor en la boca del estómago, o dolor tipo cólico con náuseas o diarrea?`;
+        }
+        if (step === 1) {
+          return `Te sugiero tomar sorbos pequeños de agua o suero oral cada pocos minutos y comer algo suave como arroz, plátano o pan tostado, evitando grasas, lácteos y picante.${extraAnt} Si aparece fiebre o dolor intenso en el lado derecho del abdomen, consulta a un médico.`;
+        }
+        return `Prioriza mantenerte bien hidratado en sorbos cortos para no irritar el estómago.${extraAnt} ¿Quieres consultar algo más?`;
+      }
+
+      if (tema === "fatiga") {
+        if (step === 0) {
+          return `El cansancio o debilidad puede deberse a deshidratación, falta de sueño o al inicio de algún cuadro viral. ¿Has dormido bien y tomado suficiente agua hoy?`;
+        }
+        return `Te recomiendo descansar, hidratarte bien y hacer comidas ligeras pero nutritivas.${extraAnt} Si la debilidad persiste varios días o se acompaña de mareo, conviene una valoración médica.`;
+      }
+
+      return null;
     }
 
     function generarRespuestaClinicaSAM(userText) {
       const q = String(userText || "").toLowerCase().trim();
-      const extraAnt = cuidadoPorAntecedentes();
+      const extraAnt = notaAntecedentes();
 
       if (esDespedida(q)) {
-        chatState.lastTopic = "despedida";
-        return pickUniqueOption([
-          "Con gusto. Cuídate mucho, descansa e hidrátate bien, y busca atención médica si notas que algo empeora.",
-          "Para servirte. Si aparece cualquier molestia nueva o necesitas algo más, aquí estoy para ayudarte."
+        clinicalDialog.topic = null;
+        clinicalDialog.step = 0;
+        return pickNeverRepeated([
+          "Con mucho gusto. Cuídate mucho, mantente hidratado y recuerda acudir a un médico si notas señales de alerta.",
+          "Para servirte. Aquí estoy cuando necesites volver a conversar."
         ]);
       }
 
-      // Si ya saludó en esta conversación, no repite saludo
-      if (q === "hola" || q === "hola sam" || q.startsWith("buenos días") || q.startsWith("buenos dias") || q.startsWith("buenas tardes") || q.startsWith("buenas noches")) {
-        if (!hasGreetedInSession) {
-          hasGreetedInSession = true;
-          return pickUniqueOption([
-            "Hola, ¿cómo te has sentido hoy? Cuéntame si tienes alguna molestia o en qué te puedo orientar.",
-            "Hola, dime qué te preocupa o cómo te sientes para poder ayudarte."
-          ]);
+      // Saludo y presentación completa (una sola vez por sesión)
+      if (
+        q === "hola" ||
+        q === "hola sam" ||
+        q.startsWith("buenos días") ||
+        q.startsWith("buenos dias") ||
+        q.startsWith("buenas tardes") ||
+        q.startsWith("buenas noches") ||
+        q.includes("quién eres") ||
+        q.includes("quien eres") ||
+        q.includes("preséntate") ||
+        q.includes("presentate")
+      ) {
+        hasIntroducedSelf = true;
+        return pickNeverRepeated([
+          "Hola, soy SAM, tu asistente de asistencia médica. Estoy aquí para escucharte, orientarte sobre tus síntomas y darte recomendaciones de cuidado. ¿Cómo te sientes hoy?",
+          "Hola, mucho gusto. Soy SAM, tu asistente clínico. Cuéntame qué molestias tienes o en qué puedo ayudarte."
+        ]);
+      }
+
+      // Guardamos lo que dice el paciente para contexto
+      if (q.length > 2) {
+        clinicalDialog.notes.push(userText.trim());
+      }
+
+      // Si menciona un tema clínico nuevo, cambiamos el tema y reiniciamos sus pasos
+      const nuevoTema = detectarTemaClinico(q);
+      if (nuevoTema && nuevoTema !== clinicalDialog.topic) {
+        clinicalDialog.topic = nuevoTema;
+        clinicalDialog.step = 0;
+      }
+
+      // Si el usuario pide recomendaciones explícitamente
+      if (
+        q.includes("qué me recomiendas") ||
+        q.includes("que me recomiendas") ||
+        q.includes("qué hago") ||
+        q.includes("que hago") ||
+        q.includes("consejo") ||
+        q.includes("recomendación") ||
+        q.includes("recomendacion")
+      ) {
+        if (clinicalDialog.topic) {
+          clinicalDialog.step = Math.max(clinicalDialog.step, 2);
+          const respTema = responderPorTemaYPaso(clinicalDialog.topic, q, extraAnt);
+          if (respTema) return respTema;
         }
-        return pickUniqueOption([
-          "Aquí sigo escuchándote. ¿Qué otra cosa te gustaría comentarme?",
-          "Dime, ¿sientes alguna molestia o tienes alguna duda sobre cómo cuidarte?"
-        ]);
-      }
-
-      if (q.includes("fiebre") || q.includes("calentura") || q.includes("escalofr")) {
-        chatState.lastTopic = "fiebre";
-        registrarSintoma("fiebre");
-        return pickUniqueOption([
-          `Si sientes calentura o escalofríos, lo más útil es tomar agua o suero con frecuencia, usar ropa ligera y descansar.${extraAnt} ¿Desde cuándo empezaste a sentirte así?`,
-          `El cuerpo suele subir de temperatura cuando está combatiendo algo. Mantente hidratado y en un lugar fresco.${extraAnt} ¿Tienes dolor de cuerpo o de garganta?`
-        ]);
-      }
-
-      if (q.includes("cabeza") || q.includes("migraña") || q.includes("migrana") || q.includes("mareo") || q.includes("mareado")) {
-        chatState.lastTopic = "neuro";
-        registrarSintoma("dolor de cabeza o mareo");
-        return pickUniqueOption([
-          `Cuando hay mareo o dolor de cabeza, conviene sentarte o acostarte un momento, tomar agua despacio y evitar movimientos bruscos.${extraAnt} ¿Sientes vista borrosa o náuseas?`,
-          `Descansa en un lugar tranquilo y evita forzar la vista mientras pasa.${extraAnt} ¿El dolor es leve o te resulta difícil concentrarte?`
-        ]);
-      }
-
-      if (q.includes("garganta") || q.includes("tos") || q.includes("gripa") || q.includes("gripe") || q.includes("mocos") || q.includes("congestión") || q.includes("congestion")) {
-        chatState.lastTopic = "respiratorio_alto";
-        registrarSintoma("molestia de garganta o tos");
-        return pickUniqueOption([
-          `Para aliviar la garganta y la tos, tomar líquidos tibios y mantener hidratada la garganta ayuda bastante.${extraAnt} ¿Has sentido molestia al tragar o congestión?`,
-          `Descansa la voz y toma agua o infusiones tibias durante el día.${extraAnt} ¿Desde hace cuántos días notas esa molestia?`
-        ]);
-      }
-
-      if (q.includes("respirar") || q.includes("aire") || q.includes("pecho") || q.includes("falta de aire") || q.includes("ahogo")) {
-        chatState.lastTopic = "respiracion";
-        registrarSintoma("falta de aire o molestia en el pecho");
-        return pickUniqueOption([
-          `Si sientes falta de aire o presión en el pecho, siéntate derecho, respira despacio y busca valoración médica pronto.${extraAnt} ¿Te pasa al caminar o también estando quieto?`,
-          `Ante cualquier dificultad para respirar, es importante que te evalúe un médico sin esperar.${extraAnt} ¿Sientes silbido al respirar o dolor al inhalar?`
-        ]);
-      }
-
-      if (q.includes("corazón") || q.includes("corazon") || q.includes("latidos") || q.includes("acelerado") || q.includes("palpit")) {
-        chatState.lastTopic = "cardiaco";
-        registrarSintoma("latidos acelerados");
-        return pickUniqueOption([
-          `Si notas el corazón acelerado, intenta respirar lento y profundo, evita bebidas con cafeína o energizantes y descansa un momento.${extraAnt} ¿Lo sientes desde hace rato o solo en momentos?`,
-          `Procura calmarte y respirar pausado mientras observas cómo te sientes.${extraAnt} ¿Viene acompañado de mareo o falta de aire?`
-        ]);
-      }
-
-      if (q.includes("estómago") || q.includes("estomago") || q.includes("panza") || q.includes("abdomen") || q.includes("náusea") || q.includes("nausea") || q.includes("vómito") || q.includes("vomito") || q.includes("diarrea")) {
-        chatState.lastTopic = "digestivo";
-        registrarSintoma("molestia estomacal");
-        return pickUniqueOption([
-          `Para el estómago, toma pequeños sorbos de agua o suero y come algo ligero, evitando comidas pesadas o muy condimentadas.${extraAnt} ¿Has tenido vómitos o dolor tipo cólico?`,
-          `Dale descanso al estómago con comidas suaves y buena hidratación.${extraAnt} ¿Desde qué hora empezó el malestar?`
-        ]);
-      }
-
-      if (q.includes("cansado") || q.includes("cansancio") || q.includes("débil") || q.includes("debil") || q.includes("fatiga") || q.includes("sueño") || q.includes("sueno")) {
-        chatState.lastTopic = "fatiga";
-        registrarSintoma("cansancio o debilidad");
-        return pickUniqueOption([
-          `El cansancio y la debilidad suelen mejorar si repones líquidos, comes bien y duermes lo suficiente, aunque conviene observar si se suman otros síntomas.${extraAnt} ¿Has dormido o comido poco últimamente?`,
-          `Tómate un respiro, hidrátate y observa si el cansancio va a menos.${extraAnt} ¿Desde cuándo te sientes tan agotado?`
-        ]);
-      }
-
-      if (q.includes("qué me recomiendas") || q.includes("que me recomiendas") || q.includes("qué hago") || q.includes("que hago") || q.includes("consejo") || q.includes("recomendación") || q.includes("recomendacion") || q.includes("ayuda")) {
-        const baseSint = chatState.symptomsMentioned.length > 0
-          ? `Por lo que me has contado sobre ${chatState.symptomsMentioned.join(" y ")}, `
-          : "";
-        return pickUniqueOption([
-          `${baseSint}te sugiero mantenerte bien hidratado, descansar, evitar automedicarte sin indicación y consultar con un médico si los síntomas empeoran o no ceden.${extraAnt}`,
-          `${baseSint}lo más prudente es cuidar tu descanso e hidratación, estar atento a cualquier cambio nuevo y acudir a revisión médica si notas señales de alarma.${extraAnt}`
-        ]);
+        return `Mis recomendaciones generales son mantenerte bien hidratado, descansar suficiente, evitar automedicarte sin indicación médica y acudir a consulta si los síntomas empeoran o aparecen señales de alarma.${extraAnt}`;
       }
 
       if (q.includes("pastilla") || q.includes("medicamento") || q.includes("dosis") || q.includes("recordatorio")) {
-        chatState.lastTopic = "medicacion";
-        return pickUniqueOption([
-          `Tienes activo el recordatorio de ${vitals.pill}. Tómalo con agua y sigue siempre la dosis indicada por tu médico.`,
-          `Recuerda respetar los horarios y dosis indicadas para ${vitals.pill}. Si necesitas abrir el pastillero, avísame.`
-        ]);
+        return `Tienes activo el recordatorio de ${vitals.pill}. Tómalo con suficiente agua siguiendo siempre la indicación de tu médico. Si deseas que abra el pastillero, solo dímelo.`;
       }
 
-      // Conversación general fluida y natural sin repetir datos del reporte
-      const contexto = chatState.symptomsMentioned.length > 0
-        ? `Tomando en cuenta ${chatState.symptomsMentioned.join(" y ")}, `
-        : "";
-      return pickUniqueOption([
-        `${contexto}entiendo. ¿Qué tan molesto te resulta y qué hace que se sienta mejor o peor?${extraAnt}`,
-        `${contexto}gracias por contármelo. ¿Has notado algún otro cambio en tu cuerpo o en tu ánimo hoy?${extraAnt}`,
-        `${contexto}comprendo. ¿Desde cuándo notas esa sensación?${extraAnt}`
+      // Si estamos dentro de una consulta clínica activa (ej. el paciente respondió "sí", "desde ayer", "tos seca", etc.)
+      if (clinicalDialog.topic) {
+        const respProgresiva = responderPorTemaYPaso(clinicalDialog.topic, q, extraAnt);
+        if (respProgresiva) return respProgresiva;
+      }
+
+      // Si aún no ha contado ningún síntoma concreto, invita a conversar de forma natural sin frases repetidas
+      return pickNeverRepeated([
+        "Cuéntame con tus palabras qué molestia sientes hoy y desde cuándo empezó para poder orientarte mejor.",
+        "Entiendo. ¿Tienes algún síntoma en particular, como dolor, malestar general o cansancio, sobre el que quieras que conversemos?",
+        "Estoy aquí para ayudarte. Dime qué te preocupa o qué sientes para darte recomendaciones adecuadas."
       ]);
     }
 
-    // --- 6. TURNOS LIMPIOS (NUNCA ENCADENA PREGUNTAS NI REPITE SALUDOS) ---
+    // --- 6. ESCUCHA POR TURNOS LIMPIOS (SIN ENCADENAR PREGUNTAS NI REPETIR SALUDOS) ---
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
     let recognition = null;
     let capturedTranscript = "";
@@ -929,7 +973,7 @@
     let speechEndSilenceTimeout = null;
     let subtitleSyncTimer = null;
 
-    const WAIT_FOR_FIRST_WORD_MS = 5000;
+    const WAIT_FOR_FIRST_WORD_MS = 5200;
     const SILENCE_AFTER_SPEECH_MS = 1450;
 
     function clearAllVoiceTimers() {
@@ -981,7 +1025,6 @@
       appendChatBubble("Tú", finalPrompt);
       const despedida = esDespedida(finalPrompt);
       const reply = generarRespuestaClinicaSAM(finalPrompt);
-      // Tras responder una vez, espera a que tú vuelvas a hablar (o se apaga si no hablas); NUNCA encadena otra respuesta sola
       speakSAM(reply, { resumeListening: !despedida });
     }
 
@@ -1016,7 +1059,7 @@
           if (!hasHeardAnySpeech && !capturedTranscript && conversationActive && !isSpeakingNow) {
             stopListeningAndGoIdle();
           }
-        }, isFollowUp ? 4500 : WAIT_FOR_FIRST_WORD_MS);
+        }, isFollowUp ? 4800 : WAIT_FOR_FIRST_WORD_MS);
       };
 
       recognition.onspeechstart = () => {
@@ -1123,7 +1166,7 @@
         if (resumeListening) {
           setTimeout(() => {
             startSingleListenTurn(true);
-          }, 350);
+          }, 380);
         } else {
           conversationActive = false;
           setConvStatus("En espera", false);
@@ -1171,12 +1214,11 @@
     function onTalkButtonPressed() {
       if (isSpeakingNow) return;
 
-      if (!hasGreetedInSession) {
-        hasGreetedInSession = true;
-        const greeting = "Hola, dime cómo te sientes hoy o qué te gustaría consultar.";
-        speakSAM(greeting, { resumeListening: true });
+      if (!hasIntroducedSelf) {
+        hasIntroducedSelf = true;
+        const intro = "Hola, soy SAM, tu asistente de asistencia médica. Estoy listo para ayudarte; cuéntame cómo te sientes hoy o qué molestia tienes.";
+        speakSAM(intro, { resumeListening: true });
       } else {
-        // Ya saludó antes: entra directo a escuchar sin volver a saludar
         startSingleListenTurn(false);
       }
     }
@@ -1269,7 +1311,6 @@
       });
     }
 
-    // 1) Base con ruedas (NO bípeda) y báscula
     const baseGroup = new THREE.Group();
     baseGroup.position.y = 0.18;
 
@@ -1311,7 +1352,6 @@
     tagPart(baseGroup, "Base con 4 llantas (movilidad sin piernas bípedas) y báscula para medir peso.");
     robotGroup.add(baseGroup);
 
-    // 2) Cuerpo redondo (modificable) + pantalla interactiva + dispensador de pastillas
     const bodyGroup = new THREE.Group();
     bodyGroup.position.set(0, 1.05, 0);
 
@@ -1386,7 +1426,6 @@
     tagPart(bodyGroup, "Cuerpo redondo con pantalla interactiva de prediagnóstico y dispensador de pastillas.");
     robotGroup.add(bodyGroup);
 
-    // 3) Brazos articulados
     function createArm(side) {
       const pivot = new THREE.Group();
       pivot.position.set(side * 0.78, 1.22, 0.02);
@@ -1417,7 +1456,6 @@
     tagPart(rightArmPivot, "Brazo derecho con sensores de temperatura, ritmo cardíaco, oxigenación y presión.");
     robotGroup.add(leftArmPivot, rightArmPivot);
 
-    // 4) Cabeza con pantalla facial FRONTAL EXTERIOR
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 1.98, 0.04);
 
