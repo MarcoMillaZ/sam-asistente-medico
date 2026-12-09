@@ -480,10 +480,10 @@
     };
 
     const clinicalDialog = {
-      topic: null,       // 'garganta' | 'fiebre' | 'cabeza' | 'respiracion' | 'corazon' | 'estomago' | 'fatiga' | 'general'
-      step: 0,           // avanza paso a paso para no repetir jamás la misma pregunta
-      notes: [],         // datos que va contando el paciente
-      usedReplies: []    // historial para cero repeticiones
+      topic: null,       // 'gripa' | 'garganta' | 'fiebre' | 'cabeza' | 'respiracion' | 'corazon' | 'estomago' | 'fatiga'
+      step: 0,
+      notes: [],
+      usedReplies: []
     };
 
     function truncateText(str, maxLen) {
@@ -712,7 +712,7 @@
     drawFace(0);
     drawChest();
 
-    // --- 5. MOTOR DE CONVERSACIÓN MÉDICA PROGRESIVA (SIN MULETILLAS NI PREGUNTAS ABSURDAS) ---
+    // --- 5. MOTOR DE CONVERSACIÓN MÉDICA PRECISA Y CON CIERRE AMABLE ---
     const chatLogEl = document.getElementById("chat-log");
     const convBadgeEl = document.getElementById("conv-status-badge");
     const voiceBtn = document.getElementById("voice-demo-btn");
@@ -746,7 +746,7 @@
       const pool = fresh.length > 0 ? fresh : candidates;
       const selected = pool[Math.floor(Math.random() * pool.length)];
       clinicalDialog.usedReplies.push(selected);
-      if (clinicalDialog.usedReplies.length > 30) {
+      if (clinicalDialog.usedReplies.length > 35) {
         clinicalDialog.usedReplies.shift();
       }
       return selected;
@@ -773,10 +773,10 @@
     function notaAntecedentes() {
       const ant = String(vitals.antecedentes || "").toLowerCase();
       if (vitals.sexo === "Niña/Niño" || Number(vitals.edad) < 12) {
-        return " Al ser un paciente menor de edad, recuerda siempre contar con supervisión de un adulto y evitar automedicación.";
+        return " Al tratarse de un paciente menor de edad, recuerda siempre contar con supervisión de un adulto y evitar automedicarte.";
       }
       if (ant.includes("diabetes")) {
-        return " Por tu diabetes, vigila también tu nivel de azúcar y mantente bien hidratado.";
+        return " Por tu diabetes, vigila también tu glucosa y mantente bien hidratado.";
       }
       if (ant.includes("hipertensión") || ant.includes("hipertension")) {
         return " Con tu antecedente de presión alta, procura descansar y evitar esfuerzos bruscos.";
@@ -787,8 +787,12 @@
       return "";
     }
 
+    // Detecta primero 'gripa' de forma específica para no confundirla con 'garganta'
     function detectarTemaClinico(q) {
-      if (q.includes("garganta") || q.includes("tos") || q.includes("gripa") || q.includes("gripe") || q.includes("mocos") || q.includes("congestión") || q.includes("congestion") || q.includes("tragar") || q.includes("flema")) {
+      if (q.includes("gripa") || q.includes("gripe") || q.includes("mocos") || q.includes("congestión") || q.includes("congestion") || q.includes("estornud")) {
+        return "gripa";
+      }
+      if (q.includes("garganta") || q.includes("tragar") || q.includes("ronquera") || q.includes("tos") || q.includes("flema")) {
         return "garganta";
       }
       if (q.includes("fiebre") || q.includes("calentura") || q.includes("escalofr")) {
@@ -816,68 +820,75 @@
       const step = clinicalDialog.step;
       clinicalDialog.step += 1;
 
-      if (tema === "garganta") {
+      if (tema === "gripa") {
         if (step === 0) {
-          return `Entiendo, la molestia en la garganta suele irritar bastante. Para orientarte mejor: ¿tienes también fiebre, dolor de cuerpo o congestión nasal?`;
+          return `Entiendo que sientes malestar de gripe. ¿Predomina más la congestión nasal o los estornudos, o sientes también cuerpo cortado o cansancio? Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
         }
         if (step === 1) {
-          return `Gracias por decírmelo. ¿La molestia es más bien ardor al tragar, o también tienes tos seca o con flemas?`;
+          return `Para cuidar una gripe, te recomiendo tomar abundantes líquidos, descansar bien, mantener ventilado el ambiente y no automedicarte sin indicación médica.${extraAnt} ¿Desde cuándo empezaste a sentirte así? Si tienes otra consulta, dime.`;
         }
-        if (step === 2) {
-          return `Con lo que me cuentas, te recomiendo tomar abundante agua o infusiones tibias, hacer gárgaras suaves con agua tibia y sal, descansar la voz y evitar bebidas muy frías o irritantes.${extraAnt} Si aparece fiebre alta, placas blancas en la garganta o dificultad para respirar, acude a consulta médica.`;
+        return `Si notas fiebre persistente, falta de aire o que el malestar empeora en vez de ir cediendo, conviene que te revise un médico.${extraAnt} Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
+      }
+
+      if (tema === "garganta") {
+        if (step === 0) {
+          return `Entiendo, sientes molestia en la garganta o al toser. ¿Notas ardor al tragar, tos seca o con flema? Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
         }
-        return `Además de mantener la garganta hidratada y descansar, observa si en las próximas 24 a 48 horas mejora poco a poco.${extraAnt} ¿Te gustaría preguntarme algo más sobre cómo cuidarte o sobre tus medicamentos?`;
+        if (step === 1) {
+          return `Te recomiendo tomar agua o líquidos tibios con frecuencia, descansar la voz y evitar bebidas muy frías o irritantes.${extraAnt} ¿Tienes fiebre o congestión asociada? Si necesitas consultar algo más, aquí estoy.`;
+        }
+        return `Si la molestia en la garganta dura varios días, se acompaña de fiebre alta o cuesta tragar o respirar, busca valoración médica.${extraAnt} Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
       }
 
       if (tema === "fiebre") {
         if (step === 0) {
-          return `Comprendo. Cuando hay calentura o escalofríos, ¿desde hace cuántas horas empezaste a sentirte así y tienes algún otro síntoma como dolor de garganta o malestar estomacal?`;
+          return `Comprendo. Cuando hay calentura o escalofríos, ¿desde hace cuántas horas empezó y sientes algún otro síntoma? Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
         }
         if (step === 1) {
-          return `Te recomiendo hidratarte constantemente con agua o suero oral, usar ropa ligera y descansar en un lugar ventilado.${extraAnt} Si la fiebre sube mucho o dura más de dos días, lo ideal es que te revise un médico.`;
+          return `Te recomiendo hidratarte constantemente con agua o suero oral, usar ropa ligera y descansar.${extraAnt} Si la temperatura sube mucho o no cede, acude a consulta médica. Si tienes otra pregunta, dime.`;
         }
-        return `Recuerda no abrigarte en exceso si tienes escalofríos y vigilar cómo evolucionas durante el día.${extraAnt} ¿Tienes alguna otra molestia que quieras comentarme?`;
+        return `Mantén vigilancia de cómo te sientes durante el día y no te abrigues de más si tienes escalofríos.${extraAnt} Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
       }
 
       if (tema === "cabeza") {
         if (step === 0) {
-          return `Entiendo. Para ubicar mejor el dolor de cabeza o mareo: ¿sientes punzadas, pesadez en toda la cabeza o sensación de que todo da vueltas?`;
+          return `Entiendo. Para orientarte mejor sobre el dolor de cabeza o mareo: ¿sientes pesadez general, punzadas o sensación de inestabilidad? Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
         }
         if (step === 1) {
-          return `Procura descansar en un sitio tranquilo con poca luz, tomar agua despacio y evitar pantallas por un rato.${extraAnt} ¿El dolor apareció de golpe o fue aumentando poco a poco?`;
+          return `Procura descansar en un lugar tranquilo, tomar agua despacio y evitar pantallas por un rato.${extraAnt} ¿El malestar es leve o te impide hacer tus actividades? Si tienes otra consulta, aquí estoy.`;
         }
-        return `Si el dolor de cabeza es muy intenso, no cede con descanso o se acompaña de visión borrosa, vómito o debilidad, acude a valoración médica de inmediato.${extraAnt}`;
+        return `Si el dolor de cabeza es muy fuerte o se acompaña de visión borrosa, vómito o debilidad, busca atención médica pronto.${extraAnt} Si tienes otra pregunta, aquí me puedes consultar.`;
       }
 
       if (tema === "respiracion") {
         if (step === 0) {
-          return `La falta de aire o presión en el pecho requiere atención cuidadosa. Siéntate derecho, respira despacio y dime: ¿lo sientes incluso estando en reposo o solo al caminar?`;
+          return `Si sientes falta de aire o presión en el pecho, siéntate derecho y respira despacio. ¿Te ocurre en reposo o al moverte? Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
         }
-        return `Ante cualquier dificultad real para respirar o dolor opresivo en el pecho, no esperes en casa: busca atención médica de urgencia de inmediato.${extraAnt}`;
+        return `Ante cualquier dificultad real para respirar o molestia en el pecho, es importante que te evalúe un médico de inmediato.${extraAnt} Si necesitas consultar algo más, aquí estoy.`;
       }
 
       if (tema === "corazon") {
         if (step === 0) {
-          return `Si notas latidos acelerados, siéntate cómodo e inhala lento por la nariz y exhala despacio por la boca. ¿Tomaste café, bebidas energéticas o hiciste esfuerzo físico hace poco?`;
+          return `Si notas latidos acelerados, siéntate cómodo e inhala lento y exhala despacio. ¿Consumiste cafeína, energizantes o hiciste esfuerzo hace poco? Si tienes otra pregunta, dime.`;
         }
-        return `Mantén reposo unos minutos y observa si se calma. Si las palpitaciones continúan o sientes mareo o falta de aire, acude a revisión médica pronto.${extraAnt}`;
+        return `Descansa unos minutos y observa si se tranquiliza. Si persiste o sientes mareo o falta de aire, consulta a un médico pronto.${extraAnt} Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
       }
 
       if (tema === "estomago") {
         if (step === 0) {
-          return `Entiendo el malestar estomacal. ¿Es más bien acidez o ardor en la boca del estómago, o dolor tipo cólico con náuseas o diarrea?`;
+          return `Entiendo el malestar estomacal. ¿Sientes ardor o pesadez arriba, o cólicos, náuseas o diarrea? Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
         }
         if (step === 1) {
-          return `Te sugiero tomar sorbos pequeños de agua o suero oral cada pocos minutos y comer algo suave como arroz, plátano o pan tostado, evitando grasas, lácteos y picante.${extraAnt} Si aparece fiebre o dolor intenso en el lado derecho del abdomen, consulta a un médico.`;
+          return `Toma sorbos pequeños de agua o suero oral y prefiere alimentos suaves, evitando grasas, lácteos o irritantes.${extraAnt} Si aparece fiebre o dolor intenso, acude a consulta médica. Si tienes otra pregunta, dime.`;
         }
-        return `Prioriza mantenerte bien hidratado en sorbos cortos para no irritar el estómago.${extraAnt} ¿Quieres consultar algo más?`;
+        return `Cuida tu hidratación en sorbos cortos y dale descanso al estómago.${extraAnt} Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
       }
 
       if (tema === "fatiga") {
         if (step === 0) {
-          return `El cansancio o debilidad puede deberse a deshidratación, falta de sueño o al inicio de algún cuadro viral. ¿Has dormido bien y tomado suficiente agua hoy?`;
+          return `El cansancio o debilidad puede relacionarse con falta de descanso, poca hidratación o algún malestar general. ¿Has dormido y tomado agua suficiente hoy? Si tienes otra pregunta, dime.`;
         }
-        return `Te recomiendo descansar, hidratarte bien y hacer comidas ligeras pero nutritivas.${extraAnt} Si la debilidad persiste varios días o se acompaña de mareo, conviene una valoración médica.`;
+        return `Te sugiero descansar, hidratarte bien y alimentarte con calma.${extraAnt} Si la debilidad continúa varios días o se suma otro síntoma, consúltalo con un médico. Si tienes otra pregunta, aquí me puedes consultar.`;
       }
 
       return null;
@@ -891,12 +902,11 @@
         clinicalDialog.topic = null;
         clinicalDialog.step = 0;
         return pickNeverRepeated([
-          "Con mucho gusto. Cuídate mucho, mantente hidratado y recuerda acudir a un médico si notas señales de alerta.",
-          "Para servirte. Aquí estoy cuando necesites volver a conversar."
+          "Con mucho gusto. Cuídate mucho, descansa e hidrátate bien. Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.",
+          "Para servirte. Si más adelante tienes otra pregunta o necesitas orientarte en algo más, aquí me puedes consultar."
         ]);
       }
 
-      // Saludo y presentación completa (una sola vez por sesión)
       if (
         q === "hola" ||
         q === "hola sam" ||
@@ -911,24 +921,21 @@
       ) {
         hasIntroducedSelf = true;
         return pickNeverRepeated([
-          "Hola, soy SAM, tu asistente de asistencia médica. Estoy aquí para escucharte, orientarte sobre tus síntomas y darte recomendaciones de cuidado. ¿Cómo te sientes hoy?",
-          "Hola, mucho gusto. Soy SAM, tu asistente clínico. Cuéntame qué molestias tienes o en qué puedo ayudarte."
+          "Hola, soy SAM, tu asistente de asistencia médica. Estoy aquí para escucharte, orientarte sobre tus síntomas y darte recomendaciones de cuidado. ¿Cómo te sientes hoy? Si tienes alguna pregunta, aquí me puedes consultar.",
+          "Hola, mucho gusto. Soy SAM, tu asistente clínico. Cuéntame qué sientes o qué molestia tienes para ayudarte. Si tienes otra pregunta, aquí me puedes consultar."
         ]);
       }
 
-      // Guardamos lo que dice el paciente para contexto
       if (q.length > 2) {
         clinicalDialog.notes.push(userText.trim());
       }
 
-      // Si menciona un tema clínico nuevo, cambiamos el tema y reiniciamos sus pasos
       const nuevoTema = detectarTemaClinico(q);
       if (nuevoTema && nuevoTema !== clinicalDialog.topic) {
         clinicalDialog.topic = nuevoTema;
         clinicalDialog.step = 0;
       }
 
-      // Si el usuario pide recomendaciones explícitamente
       if (
         q.includes("qué me recomiendas") ||
         q.includes("que me recomiendas") ||
@@ -939,28 +946,26 @@
         q.includes("recomendacion")
       ) {
         if (clinicalDialog.topic) {
-          clinicalDialog.step = Math.max(clinicalDialog.step, 2);
+          clinicalDialog.step = Math.max(clinicalDialog.step, 1);
           const respTema = responderPorTemaYPaso(clinicalDialog.topic, q, extraAnt);
           if (respTema) return respTema;
         }
-        return `Mis recomendaciones generales son mantenerte bien hidratado, descansar suficiente, evitar automedicarte sin indicación médica y acudir a consulta si los síntomas empeoran o aparecen señales de alarma.${extraAnt}`;
+        return `Te recomiendo mantener una buena hidratación, descansar, evitar automedicarte sin indicación médica y consultar con un médico si los síntomas empeoran.${extraAnt} Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
       }
 
       if (q.includes("pastilla") || q.includes("medicamento") || q.includes("dosis") || q.includes("recordatorio")) {
-        return `Tienes activo el recordatorio de ${vitals.pill}. Tómalo con suficiente agua siguiendo siempre la indicación de tu médico. Si deseas que abra el pastillero, solo dímelo.`;
+        return `Tienes activo el recordatorio de ${vitals.pill}. Tómalo con suficiente agua siguiendo siempre la indicación de tu médico. Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.`;
       }
 
-      // Si estamos dentro de una consulta clínica activa (ej. el paciente respondió "sí", "desde ayer", "tos seca", etc.)
       if (clinicalDialog.topic) {
         const respProgresiva = responderPorTemaYPaso(clinicalDialog.topic, q, extraAnt);
         if (respProgresiva) return respProgresiva;
       }
 
-      // Si aún no ha contado ningún síntoma concreto, invita a conversar de forma natural sin frases repetidas
       return pickNeverRepeated([
-        "Cuéntame con tus palabras qué molestia sientes hoy y desde cuándo empezó para poder orientarte mejor.",
-        "Entiendo. ¿Tienes algún síntoma en particular, como dolor, malestar general o cansancio, sobre el que quieras que conversemos?",
-        "Estoy aquí para ayudarte. Dime qué te preocupa o qué sientes para darte recomendaciones adecuadas."
+        "Cuéntame con tus palabras qué sientes hoy y desde cuándo empezó para poder orientarte mejor. Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.",
+        "Entiendo. ¿Hay algún síntoma o duda sobre tu salud que quieras que revisemos? Si tienes otra pregunta, aquí me puedes consultar.",
+        "Aquí estoy para ayudarte con orientación y cuidados básicos. Si tienes otra pregunta o sientes algo más, aquí me puedes consultar."
       ]);
     }
 
@@ -1216,7 +1221,7 @@
 
       if (!hasIntroducedSelf) {
         hasIntroducedSelf = true;
-        const intro = "Hola, soy SAM, tu asistente de asistencia médica. Estoy listo para ayudarte; cuéntame cómo te sientes hoy o qué molestia tienes.";
+        const intro = "Hola, soy SAM, tu asistente de asistencia médica. Cuéntame cómo te sientes hoy o qué molestia tienes; si tienes otra pregunta, aquí me puedes consultar.";
         speakSAM(intro, { resumeListening: true });
       } else {
         startSingleListenTurn(false);
