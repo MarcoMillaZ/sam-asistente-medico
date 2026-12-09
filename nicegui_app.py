@@ -118,12 +118,6 @@ def analizar_antecedentes_inteligente(
     pulso_val: int | None,
     sint_lower: str,
 ) -> tuple[list[str], list[str], str | None, str | None]:
-  """
-  Analiza cualquier antecedente (marcado o en texto libre) y devuelve:
-  - consideraciones_clinicas (para el médico)
-  - recomendaciones_paciente (para el paciente)
-  - urgencia_override, estado_override
-  """
   consideraciones: list[str] = []
   recomendaciones: list[str] = []
   urg_override: str | None = None
@@ -207,7 +201,6 @@ def analizar_antecedentes_inteligente(
         "Recuerda informar siempre tus **alergias** antes de tomar cualquier medicamento nuevo."
     )
 
-  # Antecedentes libres adicionales (embarazo, anticoagulantes, renal, hepático, tiroides, etc.)
   if any(k in low for k in ["embaraz", "gestac", "gravidez"]):
     consideraciones.append(
         "Condición de **Embarazo**: priorizar seguridad materno-fetal, evitar fármacos contraindicados en gestación y vigilar signos de alarma."
@@ -295,7 +288,6 @@ def calcular_prediagnostico(
   texto_clinico_completo = " ".join([sintomas_limpios, *hallazgos_lista]).strip()
   sint_lower = texto_clinico_completo.lower()
 
-  # Detectar constantes o datos omitidos por el paciente
   datos_omitidos = []
   if temp_val is None:
     datos_omitidos.append("temperatura")
@@ -310,7 +302,6 @@ def calcular_prediagnostico(
 
   sin_constantes_vitales = (temp_val is None) and (ox_val is None) and (pulso_val is None)
 
-  # Clasificación de urgencia
   pulso_alto_umbral = 135 if (sexo_limpio == "Niña/Niño" or (edad_val is not None and edad_val < 12)) else 120
   if (
       (temp_val is not None and temp_val >= 38.5)
@@ -347,7 +338,6 @@ def calcular_prediagnostico(
     estado = est_ov or estado
     badge_color = "text-amber-700 bg-amber-50 border-amber-200"
 
-  # Hipótesis sindrómicas generales a partir de síntomas y entrevista 3D
   orientaciones_sindromicas = []
   if any(k in sint_lower for k in ["gripa", "gripe", "congestión", "congestion", "mocos", "estornud", "tos", "garganta", "tragar"]):
     orientaciones_sindromicas.append("Cuadro respiratorio alto / viral leve a moderado (evaluación clínica general).")
@@ -490,394 +480,394 @@ def sincronizar_iframe_3d():
   ui.run_javascript(js_code)
 
 
-ui.dark_mode(False)
-ui.query("body").style(
-    "background-color: #f4f7fb; color: #172554; font-family: Inter, system-ui,"
-    " sans-serif;"
-)
-
-with ui.header().classes(
-    "!bg-[#172554] text-white border-b border-blue-900 px-6 py-3.5 items-center"
-    " justify-between shadow-sm"
-):
-  with ui.row().classes("items-center gap-3.5"):
-    with ui.element("div").classes(
-        "w-10 h-10 rounded-xl bg-[#1e3a8a] border border-sky-300/40 flex"
-        " items-center justify-center"
-    ):
-      ui.icon("health_and_safety", size="24px").classes("text-sky-300")
-    with ui.column().classes("gap-0"):
-      with ui.row().classes("items-center gap-2.5"):
-        ui.label("SAM").classes(
-            "text-xl font-black tracking-wider text-white leading-none"
-        )
-        ui.label("SISTEMA DE ASISTENCIA MÉDICA").classes(
-            "text-[11px] font-semibold tracking-widest uppercase text-sky-200"
-            " bg-[#1e3a8a] border border-sky-400/30 px-2.5 py-0.5"
-            " rounded-full"
-        )
-      ui.label(
-          "Plataforma de Prediagnóstico Clínico y Asistente Virtual 3D"
-      ).classes("text-xs text-blue-100 mt-0.5")
-
-  with ui.row().classes("items-center gap-2 hidden sm:flex"):
-    ui.icon("verified_user", size="18px").classes("text-sky-300")
-    ui.label("Interfaz Clínica").classes("text-xs font-medium text-blue-100")
-
-with ui.tabs(value="Prediagnóstico IA").classes(
-    "w-full bg-white text-[#1e3a8a] border-b border-slate-200 px-6"
-) as tabs:
-  ui.tab("Prediagnóstico IA", icon="medical_services").classes(
-      "font-semibold text-[#1e3a8a]"
+@ui.page("/")
+def main_page():
+  ui.dark_mode(False)
+  ui.query("body").style(
+      "background-color: #f4f7fb; color: #172554; font-family: Inter, system-ui,"
+      " sans-serif;"
   )
-  with ui.tab("Asistente 3D", label="").classes(
-      "font-semibold text-[#1e3a8a]"
+
+  with ui.header().classes(
+      "!bg-[#172554] text-white border-b border-blue-900 px-6 py-3.5 items-center"
+      " justify-between shadow-sm"
   ):
-    with ui.row().classes("items-center gap-2"):
-      ui.html(ROBOT_TIERNO_SVG, sanitize=False).classes(
-          "text-[#1d4ed8] flex items-center"
-      )
-      ui.label("Asistente 3D").classes("font-semibold text-[#1e3a8a]")
-
-seccion_diag = ui.column().classes("w-full max-w-7xl mx-auto px-4 sm:px-6 py-6")
-with seccion_diag:
-  with ui.row().classes("w-full gap-6 items-start"):
-    with ui.card().classes(
-        "w-full md:w-[430px] bg-white border border-slate-200/90"
-        " rounded-2xl p-6 gap-3.5 shadow-sm"
-    ):
-      with ui.row().classes("items-center justify-between w-full"):
-        with ui.row().classes("items-center gap-2"):
-          ui.icon("edit_note", size="22px").classes("text-[#1e3a8a]")
-          ui.label("Registro Clínico").classes(
-              "text-base font-bold text-[#172554]"
-          )
-        ui.label("SAM").classes(
-            "text-[11px] font-bold text-[#1e3a8a] bg-blue-50 border"
-            " border-blue-200 px-2.5 py-0.5 rounded-md"
-        )
-
-      nombre_in = (
-          ui.input(
-              "Nombre del paciente",
-              value="",
-              placeholder="Escribe tu nombre...",
-          )
-          .props("outlined dense color=indigo-10")
-          .classes("w-full")
-      )
-
-      with ui.row().classes("w-full gap-2.5 items-center"):
-        edad_in = (
-            ui.number(
-                "Edad (opcional)",
-                value=None,
-                placeholder="Ej. 16",
-                min=0,
-                max=120,
-            )
-            .props("outlined dense clearable color=indigo-10")
-            .classes("w-28")
-        )
-        sexo_in = (
-            ui.select(
-                OPCIONES_SEXO,
-                label="Sexo (opcional)",
-                value=None,
-            )
-            .props("outlined dense clearable color=indigo-10")
-            .classes("flex-1")
-        )
-
-      with ui.row().classes("w-full gap-2.5"):
-        peso_in = (
-            ui.number(
-                "Peso kg (opcional)",
-                value=None,
-                placeholder="Opcional",
-                min=2,
-                max=250,
-                step=0.5,
-            )
-            .props("outlined dense clearable color=indigo-10")
-            .classes("flex-1")
-        )
-        estatura_in = (
-            ui.number(
-                "Estatura cm (opcional)",
-                value=None,
-                placeholder="Opcional",
-                min=40,
-                max=230,
-            )
-            .props("outlined dense clearable color=indigo-10")
-            .classes("flex-1")
-        )
-
-      lmp_in = (
-          ui.input(
-              "Fecha de última menstruación / LMP (opcional)",
-              value="",
-              placeholder="Ej. 2026-11-20 o no aplica",
-          )
-          .props("outlined dense clearable color=indigo-10")
-          .classes("w-full")
-      )
-
-      ui.separator().classes("bg-slate-200 my-1")
-      with ui.row().classes("items-center gap-1.5"):
-        ui.icon("history_edu", size="19px").classes("text-[#1e3a8a]")
-        ui.label("Antecedentes y Enfermedades").classes(
-            "text-sm font-bold text-[#172554]"
-        )
-
-      antecedentes_checks = {}
-      with ui.column().classes(
-          "w-full gap-1 bg-slate-50/90 border border-slate-200/80 rounded-xl p-3"
+    with ui.row().classes("items-center gap-3.5"):
+      with ui.element("div").classes(
+          "w-10 h-10 rounded-xl bg-[#1e3a8a] border border-sky-300/40 flex"
+          " items-center justify-center"
       ):
-        ui.label("Selecciona condiciones médicas previas (opcional):").classes(
-            "text-xs font-semibold text-[#1e3a8a] mb-1"
-        )
-        with ui.row().classes("w-full gap-x-4 gap-y-1 flex-wrap"):
-          for cond in ANTECEDENTES_COMUNES:
-            antecedentes_checks[cond] = (
-                ui.checkbox(cond, value=False)
-                .props("dense color=indigo-10")
-                .classes("text-xs text-slate-700")
-            )
-
-      antecedentes_extra_in = (
-          ui.input(
-              "Otros antecedentes, enfermedades o medicamentos",
-              value="",
-              placeholder="Ej. Embarazo, anticoagulantes, renal, alergias...",
+        ui.icon("health_and_safety", size="24px").classes("text-sky-300")
+      with ui.column().classes("gap-0"):
+        with ui.row().classes("items-center gap-2.5"):
+          ui.label("SAM").classes(
+              "text-xl font-black tracking-wider text-white leading-none"
           )
-          .props("outlined dense clearable color=indigo-10")
-          .classes("w-full")
-      )
-
-      ui.separator().classes("bg-slate-200 my-1")
-      with ui.row().classes("items-center gap-1.5"):
-        ui.icon("monitor_heart", size="19px").classes("text-[#1e3a8a]")
-        ui.label("Constantes Vitales (Opcionales)").classes(
-            "text-sm font-bold text-[#172554]"
-        )
-
-      temp_in = (
-          ui.number(
-              "Temperatura °C (opcional)",
-              value=None,
-              placeholder="Déjalo vacío si no mediste",
-              min=34,
-              max=43,
-              step=0.1,
+          ui.label("SISTEMA DE ASISTENCIA MÉDICA").classes(
+              "text-[11px] font-semibold tracking-widest uppercase text-sky-200"
+              " bg-[#1e3a8a] border border-sky-400/30 px-2.5 py-0.5"
+              " rounded-full"
           )
-          .props("outlined dense clearable color=indigo-10")
-          .classes("w-full")
-      )
+        ui.label(
+            "Plataforma de Prediagnóstico Clínico y Asistente Virtual 3D"
+        ).classes("text-xs text-blue-100 mt-0.5")
 
-      with ui.column().classes("w-full gap-1 pt-1"):
+    with ui.row().classes("items-center gap-2 hidden sm:flex"):
+      ui.icon("verified_user", size="18px").classes("text-sky-300")
+      ui.label("Interfaz Clínica").classes("text-xs font-medium text-blue-100")
+
+  with ui.tabs(value="Prediagnóstico IA").classes(
+      "w-full bg-white text-[#1e3a8a] border-b border-slate-200 px-6"
+  ) as tabs:
+    ui.tab("Prediagnóstico IA", icon="medical_services").classes(
+        "font-semibold text-[#1e3a8a]"
+    )
+    with ui.tab("Asistente 3D", label="").classes(
+        "font-semibold text-[#1e3a8a]"
+    ):
+      with ui.row().classes("items-center gap-2"):
+        ui.html(ROBOT_TIERNO_SVG, sanitize=False).classes(
+            "text-[#1d4ed8] flex items-center"
+        )
+        ui.label("Asistente 3D").classes("font-semibold text-[#1e3a8a]")
+
+  seccion_diag = ui.column().classes("w-full max-w-7xl mx-auto px-4 sm:px-6 py-6")
+  with seccion_diag:
+    with ui.row().classes("w-full gap-6 items-start"):
+      with ui.card().classes(
+          "w-full md:w-[430px] bg-white border border-slate-200/90"
+          " rounded-2xl p-6 gap-3.5 shadow-sm"
+      ):
         with ui.row().classes("items-center justify-between w-full"):
-          ui.label("Saturación de oxígeno SpO2 % (opcional)").classes(
-              "text-xs font-semibold text-[#1e3a8a]"
+          with ui.row().classes("items-center gap-2"):
+            ui.icon("edit_note", size="22px").classes("text-[#1e3a8a]")
+            ui.label("Registro Clínico").classes(
+                "text-base font-bold text-[#172554]"
+            )
+          ui.label("SAM").classes(
+              "text-[11px] font-bold text-[#1e3a8a] bg-blue-50 border"
+              " border-blue-200 px-2.5 py-0.5 rounded-md"
           )
-          spo2_no_medido = (
-              ui.checkbox("No medido", value=True)
-              .props("dense color=indigo-10")
-              .classes("text-xs text-slate-600")
-          )
-        oxigeno_in = ui.slider(min=50, max=100, value=98).props(
-            "label-always color=indigo-10"
+
+        nombre_in = (
+            ui.input(
+                "Nombre del paciente",
+                value="",
+                placeholder="Escribe tu nombre...",
+            )
+            .props("outlined dense color=indigo-10")
+            .classes("w-full")
         )
-        oxigeno_in.bind_enabled_from(spo2_no_medido, "value", backward=lambda v: not v)
 
-      pulso_in = (
-          ui.number(
-              "Frecuencia cardíaca lpm (opcional)",
-              value=None,
-              placeholder="Déjalo vacío si no mediste",
-              min=30,
-              max=220,
+        with ui.row().classes("w-full gap-2.5 items-center"):
+          edad_in = (
+              ui.number(
+                  "Edad (opcional)",
+                  value=None,
+                  placeholder="Ej. 16",
+                  min=0,
+                  max=120,
+              )
+              .props("outlined dense clearable color=indigo-10")
+              .classes("w-28")
           )
-          .props("outlined dense clearable color=indigo-10")
-          .classes("w-full")
-      )
-
-      sintomas_in = (
-          ui.textarea(
-              "Síntomas reportados",
-              value="",
-              placeholder="Describe cómo te sientes o qué síntomas presentas...",
+          sexo_in = (
+              ui.select(
+                  OPCIONES_SEXO,
+                  label="Sexo (opcional)",
+                  value=None,
+              )
+              .props("outlined dense clearable color=indigo-10")
+              .classes("flex-1")
           )
-          .props("outlined rows=3 color=indigo-10")
-          .classes("w-full")
-      )
 
-      btn_run = ui.button("EJECUTAR PREDIAGNÓSTICO", icon="favorite").classes(
-          "w-full !bg-[#1e3a8a] hover:!bg-[#1d4ed8] !text-white font-semibold"
-          " py-2.5 rounded-xl shadow-sm transition"
-      )
+        with ui.row().classes("w-full gap-2.5"):
+          peso_in = (
+              ui.number(
+                  "Peso kg (opcional)",
+                  value=None,
+                  placeholder="Opcional",
+                  min=2,
+                  max=250,
+                  step=0.5,
+              )
+              .props("outlined dense clearable color=indigo-10")
+              .classes("flex-1")
+          )
+          estatura_in = (
+              ui.number(
+                  "Estatura cm (opcional)",
+                  value=None,
+                  placeholder="Opcional",
+                  min=40,
+                  max=230,
+              )
+              .props("outlined dense clearable color=indigo-10")
+              .classes("flex-1")
+          )
+
+        lmp_in = (
+            ui.input(
+                "Fecha de última menstruación / LMP (opcional)",
+                value="",
+                placeholder="Ej. 2026-11-20 o no aplica",
+            )
+            .props("outlined dense clearable color=indigo-10")
+            .classes("w-full")
+        )
+
+        ui.separator().classes("bg-slate-200 my-1")
+        with ui.row().classes("items-center gap-1.5"):
+          ui.icon("history_edu", size="19px").classes("text-[#1e3a8a]")
+          ui.label("Antecedentes y Enfermedades").classes(
+              "text-sm font-bold text-[#172554]"
+          )
+
+        antecedentes_checks = {}
+        with ui.column().classes(
+            "w-full gap-1 bg-slate-50/90 border border-slate-200/80 rounded-xl p-3"
+        ):
+          ui.label("Selecciona condiciones médicas previas (opcional):").classes(
+              "text-xs font-semibold text-[#1e3a8a] mb-1"
+          )
+          with ui.row().classes("w-full gap-x-4 gap-y-1 flex-wrap"):
+            for cond in ANTECEDENTES_COMUNES:
+              antecedentes_checks[cond] = (
+                  ui.checkbox(cond, value=False)
+                  .props("dense color=indigo-10")
+                  .classes("text-xs text-slate-700")
+              )
+
+        antecedentes_extra_in = (
+            ui.input(
+                "Otros antecedentes, enfermedades o medicamentos",
+                value="",
+                placeholder="Ej. Embarazo, anticoagulantes, renal, alergias...",
+            )
+            .props("outlined dense clearable color=indigo-10")
+            .classes("w-full")
+        )
+
+        ui.separator().classes("bg-slate-200 my-1")
+        with ui.row().classes("items-center gap-1.5"):
+          ui.icon("monitor_heart", size="19px").classes("text-[#1e3a8a]")
+          ui.label("Constantes Vitales (Opcionales)").classes(
+              "text-sm font-bold text-[#172554]"
+          )
+
+        temp_in = (
+            ui.number(
+                "Temperatura °C (opcional)",
+                value=None,
+                placeholder="Déjalo vacío si no mediste",
+                min=34,
+                max=43,
+                step=0.1,
+            )
+            .props("outlined dense clearable color=indigo-10")
+            .classes("w-full")
+        )
+
+        with ui.column().classes("w-full gap-1 pt-1"):
+          with ui.row().classes("items-center justify-between w-full"):
+            ui.label("Saturación de oxígeno SpO2 % (opcional)").classes(
+                "text-xs font-semibold text-[#1e3a8a]"
+            )
+            spo2_no_medido = (
+                ui.checkbox("No medido", value=True)
+                .props("dense color=indigo-10")
+                .classes("text-xs text-slate-600")
+            )
+          oxigeno_in = ui.slider(min=50, max=100, value=98).props(
+              "label-always color=indigo-10"
+          )
+          oxigeno_in.bind_enabled_from(spo2_no_medido, "value", backward=lambda v: not v)
+
+        pulso_in = (
+            ui.number(
+                "Frecuencia cardíaca lpm (opcional)",
+                value=None,
+                placeholder="Déjalo vacío si no mediste",
+                min=30,
+                max=220,
+            )
+            .props("outlined dense clearable color=indigo-10")
+            .classes("w-full")
+        )
+
+        sintomas_in = (
+            ui.textarea(
+                "Síntomas reportados",
+                value="",
+                placeholder="Describe cómo te sientes o qué síntomas presentas...",
+            )
+            .props("outlined rows=3 color=indigo-10")
+            .classes("w-full")
+        )
+
+        btn_run = ui.button("EJECUTAR PREDIAGNÓSTICO", icon="favorite").classes(
+            "w-full !bg-[#1e3a8a] hover:!bg-[#1d4ed8] !text-white font-semibold"
+            " py-2.5 rounded-xl shadow-sm transition"
+        )
+
+      with ui.card().classes(
+          "flex-1 min-w-[300px] bg-white border border-slate-200/90"
+          " rounded-2xl p-6 gap-4 shadow-sm"
+      ):
+        with ui.row().classes(
+            "w-full items-center justify-between gap-2 flex-wrap"
+        ):
+          with ui.row().classes("items-center gap-2"):
+            ui.icon("analytics", size="22px").classes("text-[#1e3a8a]")
+            ui.label("Evaluación y Reportes SAM").classes(
+                "text-base font-bold text-[#172554]"
+            )
+          urgencia_badge = ui.label(
+              f"{estado_paciente['nivel_urgencia']} ·"
+              f" {estado_paciente['estado_clinico']}"
+          ).classes(
+              "text-xs font-bold px-3 py-1 rounded-full border text-sky-800"
+              " bg-sky-50 border-sky-200"
+          )
+
+        with ui.tabs().classes(
+            "w-full text-[#1e3a8a] border-b border-slate-200"
+        ) as report_tabs:
+          tab_med = ui.tab("Prediagnóstico", icon="assignment").classes(
+              "font-semibold text-[#1e3a8a]"
+          )
+          tab_pac = ui.tab("REPORTE PARA EL PACIENTE", icon="favorite").classes(
+              "font-semibold text-[#1e3a8a]"
+          )
+
+        with ui.tab_panels(report_tabs, value=tab_med).classes(
+            "w-full bg-slate-50/90 border border-slate-200/80 rounded-xl p-4"
+        ):
+          with ui.tab_panel(tab_med):
+            med_out = ui.markdown(
+                "Ingresa tus síntomas y los datos disponibles (las constantes vitales son opcionales) y presiona "
+                "**EJECUTAR PREDIAGNÓSTICO** para generar el reporte de **SAM**."
+            ).classes("text-[#1e3a8a] text-sm leading-relaxed")
+          with ui.tab_panel(tab_pac):
+            pac_out = ui.markdown(
+                "Aquí aparecerá el reporte para el paciente."
+            ).classes("text-[#1e3a8a] text-sm leading-relaxed")
+
+  seccion_3d = ui.column().classes("w-full max-w-7xl mx-auto px-4 sm:px-6 py-6")
+  seccion_3d.set_visibility(False)
+
+  with seccion_3d:
+    with ui.row().classes("w-full items-center justify-between mb-3 gap-2"):
+      with ui.row().classes("items-center gap-2"):
+        ui.html(ROBOT_TIERNO_SVG, sanitize=False).classes(
+            "text-[#1d4ed8] flex items-center"
+        )
+        ui.label("Asistente Virtual 3D · SAM").classes(
+            "text-lg font-bold text-[#172554]"
+        )
 
     with ui.card().classes(
-        "flex-1 min-w-[300px] bg-white border border-slate-200/90"
-        " rounded-2xl p-6 gap-4 shadow-sm"
+        "w-full bg-white border-2 border-[#1e3a8a]/20 rounded-2xl p-3 shadow-sm"
     ):
-      with ui.row().classes(
-          "w-full items-center justify-between gap-2 flex-wrap"
-      ):
-        with ui.row().classes("items-center gap-2"):
-          ui.icon("analytics", size="22px").classes("text-[#1e3a8a]")
-          ui.label("Evaluación y Reportes SAM").classes(
-              "text-base font-bold text-[#172554]"
-          )
-        urgencia_badge = ui.label(
-            f"{estado_paciente['nivel_urgencia']} ·"
-            f" {estado_paciente['estado_clinico']}"
-        ).classes(
-            "text-xs font-bold px-3 py-1 rounded-full border text-sky-800"
-            " bg-sky-50 border-sky-200"
+      if ARCHIVO_3D_ENCONTRADO:
+        payload_url = quote(json.dumps(estado_paciente, ensure_ascii=False))
+        ruta_iframe = (
+            f"/sam_files/{quote(ARCHIVO_3D_ENCONTRADO)}?data={payload_url}"
         )
+        ui.html(
+            f'<iframe id="sam-3d-frame" src="{ruta_iframe}" '
+            'style="width:100%; height:720px; border:1px solid #cbd5e1;'
+            ' border-radius:12px; display:block; background:#ffffff;" '
+            'allow="microphone; camera; autoplay"></iframe>',
+            sanitize=False,
+        ).classes("w-full")
+      else:
+        ui.label(
+            "No se encontró el archivo del Asistente Virtual 3D en la carpeta del"
+            " proyecto."
+        ).classes("text-amber-700 font-semibold text-sm p-4")
 
-      with ui.tabs().classes(
-          "w-full text-[#1e3a8a] border-b border-slate-200"
-      ) as report_tabs:
-        tab_med = ui.tab("Prediagnóstico", icon="assignment").classes(
-            "font-semibold text-[#1e3a8a]"
-        )
-        tab_pac = ui.tab("REPORTE PARA EL PACIENTE", icon="favorite").classes(
-            "font-semibold text-[#1e3a8a]"
-        )
+  def _ejecutar_calculo_y_refrescar():
+    seleccionados = [
+        cond for cond, chk in antecedentes_checks.items() if chk.value
+    ]
+    ant_resumen = formatear_antecedentes(
+        seleccionados, antecedentes_extra_in.value
+    )
+    ox_valor = None if spo2_no_medido.value else oxigeno_in.value
 
-      with ui.tab_panels(report_tabs, value=tab_med).classes(
-          "w-full bg-slate-50/90 border border-slate-200/80 rounded-xl p-4"
-      ):
-        with ui.tab_panel(tab_med):
-          med_out = ui.markdown(
-              "Ingresa tus síntomas y los datos disponibles (las constantes vitales son opcionales) y presiona "
-              "**EJECUTAR PREDIAGNÓSTICO** para generar el reporte de **SAM**."
-          ).classes("text-[#1e3a8a] text-sm leading-relaxed")
-        with ui.tab_panel(tab_pac):
-          pac_out = ui.markdown(
-              "Aquí aparecerá el reporte para el paciente."
-          ).classes("text-[#1e3a8a] text-sm leading-relaxed")
+    rm, rp, urg, badge_cls = calcular_prediagnostico(
+        nombre_in.value,
+        edad_in.value,
+        sexo_in.value,
+        peso_in.value,
+        estatura_in.value,
+        lmp_in.value,
+        temp_in.value,
+        ox_valor,
+        pulso_in.value,
+        sintomas_in.value,
+        ant_resumen,
+        estado_paciente.get("hallazgos_3d", []),
+    )
+    med_out.set_content(rm)
+    pac_out.set_content(rp)
+    urgencia_badge.set_text(f"{urg} · {estado_paciente['estado_clinico']}")
+    urgencia_badge.classes(
+        replace=f"text-xs font-bold px-3 py-1 rounded-full border {badge_cls}"
+    )
+    return urg
 
-seccion_3d = ui.column().classes("w-full max-w-7xl mx-auto px-4 sm:px-6 py-6")
-seccion_3d.set_visibility(False)
-
-with seccion_3d:
-  with ui.row().classes("w-full items-center justify-between mb-3 gap-2"):
-    with ui.row().classes("items-center gap-2"):
-      ui.html(ROBOT_TIERNO_SVG, sanitize=False).classes(
-          "text-[#1d4ed8] flex items-center"
-      )
-      ui.label("Asistente Virtual 3D · SAM").classes(
-          "text-lg font-bold text-[#172554]"
-      )
-
-  with ui.card().classes(
-      "w-full bg-white border-2 border-[#1e3a8a]/20 rounded-2xl p-3 shadow-sm"
-  ):
-    if ARCHIVO_3D_ENCONTRADO:
-      payload_url = quote(json.dumps(estado_paciente, ensure_ascii=False))
-      ruta_iframe = (
-          f"/sam_files/{quote(ARCHIVO_3D_ENCONTRADO)}?data={payload_url}"
-      )
-      ui.html(
-          f'<iframe id="sam-3d-frame" src="{ruta_iframe}" '
-          'style="width:100%; height:720px; border:1px solid #cbd5e1;'
-          ' border-radius:12px; display:block; background:#ffffff;" '
-          'allow="microphone; camera; autoplay"></iframe>',
-          sanitize=False,
-      ).classes("w-full")
-    else:
-      ui.label(
-          "No se encontró el archivo del Asistente Virtual 3D en la carpeta del"
-          " proyecto."
-      ).classes("text-amber-700 font-semibold text-sm p-4")
-
-
-def _ejecutar_calculo_y_refrescar():
-  seleccionados = [
-      cond for cond, chk in antecedentes_checks.items() if chk.value
-  ]
-  ant_resumen = formatear_antecedentes(
-      seleccionados, antecedentes_extra_in.value
-  )
-  ox_valor = None if spo2_no_medido.value else oxigeno_in.value
-
-  rm, rp, urg, badge_cls = calcular_prediagnostico(
-      nombre_in.value,
-      edad_in.value,
-      sexo_in.value,
-      peso_in.value,
-      estatura_in.value,
-      lmp_in.value,
-      temp_in.value,
-      ox_valor,
-      pulso_in.value,
-      sintomas_in.value,
-      ant_resumen,
-      estado_paciente.get("hallazgos_3d", []),
-  )
-  med_out.set_content(rm)
-  pac_out.set_content(rp)
-  urgencia_badge.set_text(f"{urg} · {estado_paciente['estado_clinico']}")
-  urgencia_badge.classes(
-      replace=f"text-xs font-bold px-3 py-1 rounded-full border {badge_cls}"
-  )
-  return urg
-
-
-def on_run():
-  _ejecutar_calculo_y_refrescar()
-  sincronizar_iframe_3d()
-  nombre_toast = (nombre_in.value or "").strip() or "el paciente"
-  ui.notify(
-      f"SAM actualizó el prediagnóstico de {nombre_toast}",
-      type="positive",
-  )
-
-
-def recibir_hallazgo_3d(event):
-  args = event.args or {}
-  hallazgo = (args.get("hallazgo_clinico") or "").strip()
-  if not hallazgo:
-    return
-  lista = estado_paciente.setdefault("hallazgos_3d", [])
-  if hallazgo not in lista:
-    lista.append(hallazgo)
-  _ejecutar_calculo_y_refrescar()
-  ui.notify("SAM 3D agregó un hallazgo clínico al prediagnóstico.", type="info")
-
-
-ui.on("sam_hallazgo_3d", recibir_hallazgo_3d)
-
-ui.run_javascript(
-    """
-    if (!window.__samHallazgoListenerAttached) {
-      window.__samHallazgoListenerAttached = true;
-      window.addEventListener('message', (event) => {
-        if (event.data && event.data.type === 'SAM_ENTREVISTA_HALLAZGO') {
-          if (typeof emitEvent === 'function') {
-            emitEvent('sam_hallazgo_3d', { hallazgo_clinico: event.data.hallazgo_clinico || '' });
-          }
-        }
-      });
-    }
-    """
-)
-
-
-def cambiar_pestana(e):
-  es_3d = e.value == "Asistente 3D"
-  seccion_diag.set_visibility(not es_3d)
-  seccion_3d.set_visibility(es_3d)
-  if es_3d:
+  def on_run():
+    _ejecutar_calculo_y_refrescar()
     sincronizar_iframe_3d()
+    nombre_toast = (nombre_in.value or "").strip() or "el paciente"
+    ui.notify(
+        f"SAM actualizó el prediagnóstico de {nombre_toast}",
+        type="positive",
+    )
 
+  def recibir_hallazgo_3d(event):
+    args = event.args or {}
+    hallazgo = (args.get("hallazgo_clinico") or "").strip()
+    if not hallazgo:
+      return
+    lista = estado_paciente.setdefault("hallazgos_3d", [])
+    if hallazgo not in lista:
+      lista.append(hallazgo)
+    _ejecutar_calculo_y_refrescar()
+    ui.notify("SAM 3D agregó un hallazgo clínico al prediagnóstico.", type="info")
 
-tabs.on_value_change(cambiar_pestana)
-btn_run.on("click", on_run)
+  ui.on("sam_hallazgo_3d", recibir_hallazgo_3d)
+
+  def registrar_listener_js():
+    ui.run_javascript(
+        """
+        if (!window.__samHallazgoListenerAttached) {
+          window.__samHallazgoListenerAttached = true;
+          window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'SAM_ENTREVISTA_HALLAZGO') {
+              if (typeof emitEvent === 'function') {
+                emitEvent('sam_hallazgo_3d', { hallazgo_clinico: event.data.hallazgo_clinico || '' });
+              }
+            }
+          });
+        }
+        """
+    )
+
+  ui.timer(0.3, registrar_listener_js, once=True)
+
+  def cambiar_pestana(e):
+    es_3d = e.value == "Asistente 3D"
+    seccion_diag.set_visibility(not es_3d)
+    seccion_3d.set_visibility(es_3d)
+    if es_3d:
+      sincronizar_iframe_3d()
+
+  tabs.on_value_change(cambiar_pestana)
+  btn_run.on("click", on_run)
+
 
 ui.run(
     title="SAM | Sistema de Asistencia Médica",
