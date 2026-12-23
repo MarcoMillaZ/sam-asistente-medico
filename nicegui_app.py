@@ -61,7 +61,6 @@ ANTECEDENTES_COMUNES = [
 OPCIONES_SEXO = [
     "Hombre",
     "Mujer",
-    "Niña/Niño",
 ]
 
 OPCIONES_EMBARAZO = [
@@ -74,6 +73,7 @@ estado_paciente = {
     "nombre": "",
     "edad": None,
     "sexo": "",
+    "grupo_etario": "",
     "embarazada": "",
     "peso": None,
     "estatura": None,
@@ -87,6 +87,14 @@ estado_paciente = {
     "nivel_urgencia": "EVALUACIÓN INICIAL",
     "estado_clinico": "Pendiente de evaluación",
 }
+
+
+def obtener_clasificacion_grupo(sexo: str, edad_val: int | None) -> tuple[str, bool]:
+  sexo_limpio = sexo if sexo in OPCIONES_SEXO else "No especificado"
+  es_menor = edad_val is not None and edad_val < 18
+  if es_menor:
+    return "Niña/Niño", True
+  return sexo_limpio, False
 
 
 def formatear_antecedentes(
@@ -123,6 +131,7 @@ def analizar_antecedentes_inteligente(
     ant_texto: str,
     sexo: str,
     embarazada: str,
+    es_menor: bool,
     temp_val: float | None,
     ox_val: int | None,
     pulso_val: int | None,
@@ -133,17 +142,17 @@ def analizar_antecedentes_inteligente(
   urg_override: str | None = None
   est_override: str | None = None
 
+  if es_menor:
+    consideraciones.append(
+        "Clasificación etaria **Niña/Niño** (edad menor de 18 años): interpretar síntomas y signos con criterio pediátrico y supervisión adulta."
+    )
+    recomendaciones.append(
+        "Al ser menor de 18 años (**Niña/Niño**), mantén acompañamiento de un adulto y evita automedicación."
+    )
+
   low = (ant_texto or "").lower()
   if not low or low == "ninguno reportado.":
     return consideraciones, recomendaciones, urg_override, est_override
-
-  if sexo == "Niña/Niño":
-    consideraciones.append(
-        "Perfil **Niña/Niño**: interpretar síntomas y signos con criterio pediátrico y supervisión adulta."
-    )
-    recomendaciones.append(
-        "Al tratarse de **Niña/Niño**, mantén acompañamiento de un adulto y evita automedicación."
-    )
 
   if "diabet" in low:
     consideraciones.append(
@@ -284,6 +293,7 @@ def calcular_prediagnostico(
   pulso_val = _to_int_or_none(pulso)
 
   sexo_limpio = sexo if sexo in OPCIONES_SEXO else "No especificado"
+  grupo_etario, es_menor = obtener_clasificacion_grupo(sexo_limpio, edad_val)
   embarazada_limpia = embarazada if sexo_limpio == "Mujer" and embarazada in OPCIONES_EMBARAZO else ""
 
   imc_val = None
@@ -309,7 +319,7 @@ def calcular_prediagnostico(
 
   sin_constantes_vitales = (temp_val is None) and (ox_val is None) and (pulso_val is None)
 
-  pulso_alto_umbral = 135 if (sexo_limpio == "Niña/Niño" or (edad_val is not None and edad_val < 12)) else 120
+  pulso_alto_umbral = 135 if (es_menor or (edad_val is not None and edad_val < 12)) else 120
   if (
       (temp_val is not None and temp_val >= 38.5)
       or (ox_val is not None and ox_val < 92)
@@ -338,7 +348,7 @@ def calcular_prediagnostico(
     badge_color = "text-emerald-700 bg-emerald-50 border-emerald-200"
 
   consideraciones, recomendaciones_ant, urg_ov, est_ov = analizar_antecedentes_inteligente(
-      ant_limpios, sexo_limpio, embarazada_limpia, temp_val, ox_val, pulso_val, sint_lower
+      ant_limpios, sexo_limpio, embarazada_limpia, es_menor, temp_val, ox_val, pulso_val, sint_lower
   )
   if urg_ov and urgencia not in ("CÓDIGO ROJO",):
     urgencia = urg_ov
@@ -365,6 +375,7 @@ def calcular_prediagnostico(
       "nombre": nombre if nombre is not None else "",
       "edad": edad_val,
       "sexo": sexo_limpio,
+      "grupo_etario": grupo_etario,
       "embarazada": embarazada_limpia,
       "peso": peso_val,
       "estatura": int(estatura_val) if estatura_val is not None else None,
@@ -392,6 +403,12 @@ def calcular_prediagnostico(
   temp_str = f"{temp_val} °C" if temp_val is not None else "No medida"
   ox_str = f"{ox_val}%" if ox_val is not None else "No medida"
   pulso_str = f"{pulso_val} lpm" if pulso_val is not None else "No medido"
+
+  linea_sexo_grupo = (
+      f"**Grupo:** **{grupo_etario}** (Sexo: {sexo_limpio})"
+      if es_menor and sexo_limpio != "No especificado"
+      else f"**Sexo/Grupo:** **{grupo_etario}**"
+  )
 
   linea_embarazo = ""
   if sexo_limpio == "Mujer" and embarazada_limpia:
@@ -422,7 +439,7 @@ def calcular_prediagnostico(
 
   reporte_medico = (
       f"### Prediagnóstico Clínico · SAM\n"
-      f"- **Paciente:** {nombre_limpio} | **Sexo/Grupo:** **{sexo_limpio}** | **Edad:** {edad_str}{linea_embarazo}\n"
+      f"- **Paciente:** {nombre_limpio} | {linea_sexo_grupo} | **Edad:** {edad_str}{linea_embarazo}\n"
       f"- **Antecedentes / Condiciones:** **{ant_limpios}**\n"
       f"- **Antropometría:** {antro_str}\n"
       f"- **Clasificación:** **{urgencia}** ({estado})\n"
@@ -454,7 +471,7 @@ def calcular_prediagnostico(
 
   reporte_paciente = (
       f"### Reporte para el Paciente · {nombre_limpio}\n"
-      f"**SAM** ha revisado tu información (**{sexo_limpio}**, {edad_str}) y tus antecedentes (**{ant_limpios}**):\n\n"
+      f"**SAM** ha revisado tu información (**{grupo_etario}**, {edad_str}) y tus antecedentes (**{ant_limpios}**):\n\n"
       f"- **Temperatura:** {temp_str}\n"
       f"- **Oxigenación:** {ox_str}\n"
       f"- **Frecuencia cardíaca:** {pulso_str}\n"
