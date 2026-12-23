@@ -116,10 +116,41 @@
     </div>
   </div>
 
+  <!-- Chat rápido por escrito (siempre accesible sin abrir el panel) -->
+  <section
+    aria-label="Chat escrito con SAM"
+    class="fixed bottom-16 right-3 z-20 w-[calc(100vw-1.5rem)] sm:w-80 bg-white/95 backdrop-blur-md border border-sky-200/90 shadow-xl rounded-2xl p-3 flex flex-col gap-2"
+  >
+    <div class="flex items-center justify-between">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-sky-900">Chat con SAM</span>
+      <span id="dock-conv-status" class="text-[10px] font-semibold text-slate-500">Voz y texto</span>
+    </div>
+    <div id="dock-chat-log" class="max-h-32 overflow-y-auto custom-scroll flex flex-col gap-1.5 text-xs pr-0.5">
+      <div class="bg-sky-50 border border-sky-100 text-slate-700 rounded-xl px-2.5 py-1.5">
+        SAM: Escribe tu consulta o presiona <strong>Hablar</strong>. Te responderé por escrito y por voz.
+      </div>
+    </div>
+    <form id="dock-chat-form" class="flex items-center gap-1.5">
+      <input
+        id="dock-chat-input"
+        type="text"
+        placeholder="Escribe aquí a SAM..."
+        autocomplete="off"
+        class="flex-1 text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-sky-500 text-slate-900"
+      />
+      <button
+        type="submit"
+        class="text-xs font-semibold px-3 py-2 rounded-xl bg-[#1e3a8a] hover:bg-[#1d4ed8] text-white transition cursor-pointer"
+      >
+        Enviar
+      </button>
+    </form>
+  </section>
+
   <!-- Panel lateral con controles médicos, conversación y las 15 funciones -->
   <aside
     id="inspector-panel"
-    class="fixed top-20 right-3 bottom-28 sm:bottom-24 z-20 w-[calc(100vw-1.5rem)] sm:w-96 max-w-md bg-white/92 backdrop-blur-xl border border-sky-200/80 shadow-2xl shadow-slate-900/15 rounded-3xl flex flex-col overflow-hidden transition-all duration-300 translate-x-[115%] opacity-0 pointer-events-none"
+    class="fixed top-20 right-3 bottom-20 z-30 w-[calc(100vw-1.5rem)] sm:w-96 max-w-md bg-white/95 backdrop-blur-xl border border-sky-200/80 shadow-2xl shadow-slate-900/15 rounded-3xl flex flex-col overflow-hidden transition-all duration-300 translate-x-[115%] opacity-0 pointer-events-none"
   >
     <div class="p-4 border-b border-slate-200/70 flex items-center justify-between bg-gradient-to-r from-sky-50 to-teal-50">
       <div>
@@ -242,56 +273,22 @@
     </div>
   </aside>
 
-  <!-- Controles inferiores: Expresiones y Vistas de Cámara -->
-  <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-col items-center gap-2 pointer-events-none">
-    <!-- Expresiones faciales -->
-    <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 bg-white/90 backdrop-blur-md border border-sky-200/80 shadow-lg shadow-slate-900/10 rounded-2xl px-2.5 py-1.5 max-w-full">
+  <!-- Barra inferior: SOLO Cara y Cuerpo completo -->
+  <footer class="fixed bottom-3 left-3 right-3 z-20 flex items-center justify-center pointer-events-none">
+    <div class="pointer-events-auto flex items-center gap-2 bg-slate-900/90 backdrop-blur-md text-white border border-white/10 shadow-xl rounded-full px-3 py-1.5">
       <button
-        data-expr="cute"
+        data-cam="face"
         type="button"
-        class="expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white shadow-sm transition cursor-pointer"
+        class="cam-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-sky-500 text-white transition cursor-pointer"
       >
         Cara
       </button>
       <button
-        data-expr="listening"
+        data-cam="body"
         type="button"
-        class="expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+        class="cam-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer"
       >
-        Escuchando
-      </button>
-      <button
-        data-expr="speaking"
-        type="button"
-        class="expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
-      >
-        Hablando
-      </button>
-      <button
-        data-expr="reminder"
-        type="button"
-        class="expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
-      >
-        Recordatorio
-      </button>
-    </div>
-
-    <!-- Vistas de cámara -->
-    <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 bg-slate-900/90 backdrop-blur-md text-white border border-white/10 shadow-xl rounded-2xl px-2.5 py-1.5 max-w-full">
-      <button data-cam="face" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white transition cursor-pointer">
-        Modo Cara
-      </button>
-      <button data-cam="overview" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer">
-        3/4 General
-      </button>
-      <button data-cam="vitals" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer">
-        Pantalla y Signos
-      </button>
-      <button data-cam="pills" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer">
-        Pastillero
-      </button>
-      <button data-cam="wheels" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer">
-        Llantas y Base
+        Cuerpo completo
       </button>
     </div>
   </footer>
@@ -303,7 +300,6 @@
      * =========================================================================
      */
 
-    // --- 1. LAS 15 CARACTERÍSTICAS DE SAM ---
     const ROBOT_FEATURES = [
       { id: 1, title: "Medir la temperatura", detail: "Sensor térmico sin contacto integrado en el módulo del brazo.", tag: "Biometría" },
       { id: 2, title: "Medir los ritmos cardíacos", detail: "Lectura de pulsaciones por minuto (bpm) en tiempo real.", tag: "Biometría" },
@@ -339,7 +335,6 @@
       featuresListEl.appendChild(li);
     });
 
-    // --- 2. SUBTÍTULOS Y NOTIFICACIONES SINCRONIZADAS ---
     let toastTimeout = null;
     function showToast(message, dotClass = "bg-sky-400", durationMs = 4000) {
       const toast = document.getElementById("status-toast");
@@ -370,7 +365,6 @@
       }, delayMs);
     }
 
-    // --- 3. ESCENA THREE.JS ---
     const container = document.getElementById("scene-container");
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog("#e2effb", 9, 22);
@@ -394,8 +388,8 @@
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.minDistance = 1.45;
-    controls.maxDistance = 7.2;
+    controls.minDistance = 1.35;
+    controls.maxDistance = 7.5;
     controls.maxPolarAngle = Math.PI * 0.485;
     controls.minPolarAngle = 0.22;
 
@@ -407,14 +401,6 @@
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 1024;
     dirLight.shadow.mapSize.height = 1024;
-    dirLight.shadow.camera.near = 1;
-    dirLight.shadow.camera.far = 18;
-    const d = 3.0;
-    dirLight.shadow.camera.left = -d;
-    dirLight.shadow.camera.right = d;
-    dirLight.shadow.camera.top = d;
-    dirLight.shadow.camera.bottom = -d;
-    dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
     const rimLight = new THREE.DirectionalLight("#7dd3fc", 0.45);
@@ -439,7 +425,6 @@
     floorGroup.add(floorRing);
     scene.add(floorGroup);
 
-    // --- 4. TEXTURAS EN CANVAS ---
     const faceCanvas = document.createElement("canvas");
     faceCanvas.width = 1024;
     faceCanvas.height = 640;
@@ -480,7 +465,7 @@
     };
 
     const clinicalDialog = {
-      topic: null,       // 'gripa' | 'garganta' | 'fiebre' | 'cabeza' | 'respiracion' | 'corazon' | 'estomago' | 'fatiga'
+      topic: null,
       step: 0,
       notes: [],
       usedReplies: []
@@ -612,12 +597,8 @@
 
       const subtitleMap = {
         cute: "Listo para escucharte cuando quieras.",
-        listening: activeUserDraft
-          ? truncateText(activeUserDraft, 62)
-          : "Te escucho con calma...",
-        speaking: activeSubtitleChunk
-          ? truncateText(activeSubtitleChunk, 64)
-          : truncateText(lastSAMReply || "SAM", 64),
+        listening: activeUserDraft ? truncateText(activeUserDraft, 62) : "Te escucho con calma...",
+        speaking: activeSubtitleChunk ? truncateText(activeSubtitleChunk, 64) : truncateText(lastSAMReply || "SAM", 64),
         reminder: `Recordatorio: ${vitals.pill}`
       };
 
@@ -712,9 +693,10 @@
     drawFace(0);
     drawChest();
 
-    // --- 5. MOTOR DE CONVERSACIÓN MÉDICA (CIERRE CON CONSULTA SOLO AL FINAL / TRAS RECOMENDACIONES) ---
     const chatLogEl = document.getElementById("chat-log");
+    const dockChatLogEl = document.getElementById("dock-chat-log");
     const convBadgeEl = document.getElementById("conv-status-badge");
+    const dockConvStatusEl = document.getElementById("dock-conv-status");
     const voiceBtn = document.getElementById("voice-demo-btn");
     const CLOSING_CONSULT_PHRASE = " Si tienes otra pregunta o sientes algo más, aquí me puedes consultar.";
 
@@ -725,21 +707,34 @@
           ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800"
           : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700";
       }
+      if (dockConvStatusEl) {
+        dockConvStatusEl.textContent = text;
+      }
     }
 
     function appendChatBubble(sender, message) {
-      if (!chatLogEl) return;
-      if (chatLogEl.querySelector(".text-slate-500")) {
-        chatLogEl.innerHTML = "";
+      if (chatLogEl) {
+        if (chatLogEl.querySelector(".text-slate-500")) chatLogEl.innerHTML = "";
+        const isSAM = sender === "SAM";
+        const wrap = document.createElement("div");
+        wrap.className = isSAM
+          ? "bg-sky-50 border border-sky-200/80 text-slate-800 rounded-xl p-2"
+          : "bg-slate-100 text-slate-800 rounded-xl p-2 ml-4";
+        wrap.innerHTML = `<div class="font-bold text-[10px] uppercase tracking-wider ${isSAM ? "text-sky-700" : "text-slate-600"} mb-0.5">${sender}</div><div>${message}</div>`;
+        chatLogEl.appendChild(wrap);
+        chatLogEl.scrollTop = chatLogEl.scrollHeight;
       }
-      const isSAM = sender === "SAM";
-      const wrap = document.createElement("div");
-      wrap.className = isSAM
-        ? "bg-sky-50 border border-sky-200/80 text-slate-800 rounded-xl p-2"
-        : "bg-slate-100 text-slate-800 rounded-xl p-2 ml-4";
-      wrap.innerHTML = `<div class="font-bold text-[10px] uppercase tracking-wider ${isSAM ? "text-sky-700" : "text-slate-600"} mb-0.5">${sender}</div><div>${message}</div>`;
-      chatLogEl.appendChild(wrap);
-      chatLogEl.scrollTop = chatLogEl.scrollHeight;
+
+      if (dockChatLogEl) {
+        const isSAM = sender === "SAM";
+        const bubble = document.createElement("div");
+        bubble.className = isSAM
+          ? "bg-sky-50 border border-sky-200/80 text-slate-800 rounded-xl px-2.5 py-1.5"
+          : "bg-slate-100 text-slate-800 rounded-xl px-2.5 py-1.5 self-end max-w-[88%]";
+        bubble.textContent = `${sender}: ${message}`;
+        dockChatLogEl.appendChild(bubble);
+        dockChatLogEl.scrollTop = dockChatLogEl.scrollHeight;
+      }
     }
 
     function pickNeverRepeated(candidates) {
@@ -747,27 +742,17 @@
       const pool = fresh.length > 0 ? fresh : candidates;
       const selected = pool[Math.floor(Math.random() * pool.length)];
       clinicalDialog.usedReplies.push(selected);
-      if (clinicalDialog.usedReplies.length > 35) {
-        clinicalDialog.usedReplies.shift();
-      }
+      if (clinicalDialog.usedReplies.length > 35) clinicalDialog.usedReplies.shift();
       return selected;
     }
 
     function esDespedida(texto) {
       const t = texto.toLowerCase();
       return (
-        t.includes("eso es todo") ||
-        t.includes("ya es todo") ||
-        t.includes("nada más") ||
-        t.includes("nada mas") ||
-        t.includes("ya no") ||
-        t.includes("gracias sam") ||
-        t.includes("muchas gracias") ||
-        t.includes("adiós") ||
-        t.includes("adios") ||
-        t.includes("hasta luego") ||
-        t.includes("nos vemos") ||
-        t.includes("listo sam")
+        t.includes("eso es todo") || t.includes("ya es todo") || t.includes("nada más") ||
+        t.includes("nada mas") || t.includes("ya no") || t.includes("gracias sam") ||
+        t.includes("muchas gracias") || t.includes("adiós") || t.includes("adios") ||
+        t.includes("hasta luego") || t.includes("nos vemos") || t.includes("listo sam")
       );
     }
 
@@ -776,43 +761,21 @@
       if (vitals.sexo === "Niña/Niño" || Number(vitals.edad) < 12) {
         return " Al tratarse de un paciente menor de edad, recuerda siempre contar con supervisión de un adulto y evitar automedicarte.";
       }
-      if (ant.includes("diabetes")) {
-        return " Por tu diabetes, vigila también tu glucosa y mantente bien hidratado.";
-      }
-      if (ant.includes("hipertensión") || ant.includes("hipertension")) {
-        return " Con tu antecedente de presión alta, procura descansar y evitar esfuerzos bruscos.";
-      }
-      if (ant.includes("asma") || ant.includes("respiratorio")) {
-        return " Por tu antecedente respiratorio, ten cerca tu inhalador indicado por si notas silbido o cierre en el pecho.";
-      }
+      if (ant.includes("diabetes")) return " Por tu diabetes, vigila también tu glucosa y mantente bien hidratado.";
+      if (ant.includes("hipertensión") || ant.includes("hipertension")) return " Con tu antecedente de presión alta, procura descansar y evitar esfuerzos bruscos.";
+      if (ant.includes("asma") || ant.includes("respiratorio")) return " Por tu antecedente respiratorio, ten cerca tu inhalador indicado por si notas silbido o cierre en el pecho.";
       return "";
     }
 
     function detectarTemaClinico(q) {
-      if (q.includes("gripa") || q.includes("gripe") || q.includes("mocos") || q.includes("congestión") || q.includes("congestion") || q.includes("estornud")) {
-        return "gripa";
-      }
-      if (q.includes("garganta") || q.includes("tragar") || q.includes("ronquera") || q.includes("tos") || q.includes("flema")) {
-        return "garganta";
-      }
-      if (q.includes("fiebre") || q.includes("calentura") || q.includes("escalofr")) {
-        return "fiebre";
-      }
-      if (q.includes("cabeza") || q.includes("migraña") || q.includes("migrana") || q.includes("mareo") || q.includes("mareado")) {
-        return "cabeza";
-      }
-      if (q.includes("respirar") || q.includes("aire") || q.includes("pecho") || q.includes("falta de aire") || q.includes("ahogo")) {
-        return "respiracion";
-      }
-      if (q.includes("corazón") || q.includes("corazon") || q.includes("latidos") || q.includes("acelerado") || q.includes("palpit")) {
-        return "corazon";
-      }
-      if (q.includes("estómago") || q.includes("estomago") || q.includes("panza") || q.includes("abdomen") || q.includes("náusea") || q.includes("nausea") || q.includes("vómito") || q.includes("vomito") || q.includes("diarrea")) {
-        return "estomago";
-      }
-      if (q.includes("cansado") || q.includes("cansancio") || q.includes("débil") || q.includes("debil") || q.includes("fatiga")) {
-        return "fatiga";
-      }
+      if (q.includes("gripa") || q.includes("gripe") || q.includes("mocos") || q.includes("congestión") || q.includes("congestion") || q.includes("estornud")) return "gripa";
+      if (q.includes("garganta") || q.includes("tragar") || q.includes("ronquera") || q.includes("tos") || q.includes("flema")) return "garganta";
+      if (q.includes("fiebre") || q.includes("calentura") || q.includes("escalofr")) return "fiebre";
+      if (q.includes("cabeza") || q.includes("migraña") || q.includes("migrana") || q.includes("mareo") || q.includes("mareado")) return "cabeza";
+      if (q.includes("respirar") || q.includes("aire") || q.includes("pecho") || q.includes("falta de aire") || q.includes("ahogo")) return "respiracion";
+      if (q.includes("corazón") || q.includes("corazon") || q.includes("latidos") || q.includes("acelerado") || q.includes("palpit")) return "corazon";
+      if (q.includes("estómago") || q.includes("estomago") || q.includes("panza") || q.includes("abdomen") || q.includes("náusea") || q.includes("nausea") || q.includes("vómito") || q.includes("vomito") || q.includes("diarrea")) return "estomago";
+      if (q.includes("cansado") || q.includes("cansancio") || q.includes("débil") || q.includes("debil") || q.includes("fatiga")) return "fatiga";
       return null;
     }
 
@@ -821,84 +784,88 @@
       clinicalDialog.step += 1;
 
       if (tema === "gripa") {
-        if (step === 0) {
-          return "Entiendo que sientes malestar de gripe. ¿Predomina más la congestión nasal o los estornudos, o sientes también cuerpo cortado o cansancio?";
-        }
-        if (step === 1) {
-          return "Comprendo. ¿Desde cuándo empezaste a sentir esos síntomas y has tenido calentura?";
-        }
+        if (step === 0) return "Entiendo que sientes malestar de gripe. ¿Predomina más la congestión nasal o los estornudos, o sientes también cuerpo cortado o cansancio?";
+        if (step === 1) return "Comprendo. ¿Desde cuándo empezaste a sentir esos síntomas y has tenido calentura?";
         return `Con lo que me has contado, te recomiendo tomar abundantes líquidos, descansar bien, mantener ventilado el ambiente y evitar automedicarte sin indicación médica.${extraAnt} Si notas falta de aire o que el malestar empeora, acude a un médico.${CLOSING_CONSULT_PHRASE}`;
       }
-
       if (tema === "garganta") {
-        if (step === 0) {
-          return "Entiendo, sientes molestia en la garganta o al toser. ¿Notas ardor al tragar, tos seca o con flema?";
-        }
-        if (step === 1) {
-          return "De acuerdo. ¿Desde hace cuántos días tienes esa molestia y has notado fiebre o congestión?";
-        }
+        if (step === 0) return "Entiendo, sientes molestia en la garganta o al toser. ¿Notas ardor al tragar, tos seca o con flema?";
+        if (step === 1) return "De acuerdo. ¿Desde hace cuántos días tienes esa molestia y has notado fiebre o congestión?";
         return `Te recomiendo tomar agua o líquidos tibios con frecuencia, descansar la voz y evitar bebidas muy frías o irritantes.${extraAnt} Si cuesta tragar o respirar o la fiebre es alta, consulta a un médico.${CLOSING_CONSULT_PHRASE}`;
       }
-
       if (tema === "fiebre") {
-        if (step === 0) {
-          return "Comprendo. Cuando hay calentura o escalofríos, ¿desde hace cuántas horas empezó y sientes algún otro síntoma?";
-        }
-        if (step === 1) {
-          return "Entendido. ¿Has podido tomar líquidos y descansar en un lugar fresco?";
-        }
+        if (step === 0) return "Comprendo. Cuando hay calentura o escalofríos, ¿desde hace cuántas horas empezó y sientes algún otro síntoma?";
+        if (step === 1) return "Entendido. ¿Has podido tomar líquidos y descansar en un lugar fresco?";
         return `Te recomiendo hidratarte constantemente con agua o suero oral, usar ropa ligera y descansar.${extraAnt} Si la fiebre sube mucho o dura más de dos días, busca valoración médica.${CLOSING_CONSULT_PHRASE}`;
       }
-
       if (tema === "cabeza") {
-        if (step === 0) {
-          return "Entiendo. Para ubicar mejor el dolor de cabeza o mareo: ¿sientes pesadez general, punzadas o sensación de que todo gira?";
-        }
-        if (step === 1) {
-          return "De acuerdo. ¿El malestar apareció de poco a poco o de golpe, y has notado vista borrosa o náuseas?";
-        }
+        if (step === 0) return "Entiendo. Para ubicar mejor el dolor de cabeza o mareo: ¿sientes pesadez general, punzadas o sensación de que todo gira?";
+        if (step === 1) return "De acuerdo. ¿El malestar apareció de poco a poco o de golpe, y has notado vista borrosa o náuseas?";
         return `Procura descansar en un lugar tranquilo, tomar agua despacio y evitar pantallas por un rato.${extraAnt} Si el dolor es muy intenso o no cede, acude a consulta médica.${CLOSING_CONSULT_PHRASE}`;
       }
-
       if (tema === "respiracion") {
-        if (step === 0) {
-          return "Si sientes falta de aire o presión en el pecho, siéntate derecho y respira despacio. ¿Te ocurre en reposo o al hacer esfuerzo?";
-        }
+        if (step === 0) return "Si sientes falta de aire o presión en el pecho, siéntate derecho y respira despacio. ¿Te ocurre en reposo o al hacer esfuerzo?";
         return `Ante cualquier dificultad real para respirar o molestia en el pecho, es importante que te evalúe un médico pronto.${extraAnt}${CLOSING_CONSULT_PHRASE}`;
       }
-
       if (tema === "corazon") {
-        if (step === 0) {
-          return "Si notas latidos acelerados, siéntate cómodo e inhala lento y exhala despacio. ¿Tomaste café, bebidas energéticas o hiciste esfuerzo hace poco?";
-        }
+        if (step === 0) return "Si notas latidos acelerados, siéntate cómodo e inhala lento y exhala despacio. ¿Tomaste café, bebidas energéticas o hiciste esfuerzo hace poco?";
         return `Descansa unos minutos y observa si se tranquiliza.${extraAnt} Si las palpitaciones continúan o sientes mareo o falta de aire, consulta a un médico.${CLOSING_CONSULT_PHRASE}`;
       }
-
       if (tema === "estomago") {
-        if (step === 0) {
-          return "Entiendo el malestar estomacal. ¿Sientes ardor o pesadez arriba, o cólicos, náuseas o diarrea?";
-        }
-        if (step === 1) {
-          return "Comprendo. ¿Desde qué hora empezó y has podido tolerar líquidos?";
-        }
+        if (step === 0) return "Entiendo el malestar estomacal. ¿Sientes ardor o pesadez arriba, o cólicos, náuseas o diarrea?";
+        if (step === 1) return "Comprendo. ¿Desde qué hora empezó y has podido tolerar líquidos?";
         return `Toma sorbos pequeños de agua o suero oral y prefiere alimentos suaves, evitando grasas, lácteos o irritantes.${extraAnt} Si aparece fiebre o dolor intenso, acude a consulta médica.${CLOSING_CONSULT_PHRASE}`;
       }
-
       if (tema === "fatiga") {
-        if (step === 0) {
-          return "El cansancio o debilidad puede relacionarse con falta de descanso, poca hidratación o algún malestar general. ¿Has dormido y tomado agua suficiente hoy?";
-        }
+        if (step === 0) return "El cansancio o debilidad puede relacionarse con falta de descanso, poca hidratación o algún malestar general. ¿Has dormido y tomado agua suficiente hoy?";
         return `Te sugiero descansar, hidratarte bien y alimentarte con calma.${extraAnt} Si la debilidad persiste varios días o se suma otro síntoma, consúltalo con un médico.${CLOSING_CONSULT_PHRASE}`;
       }
-
       return null;
+    }
+
+    function convertirRespuestaAClinica(tema, respuestaRaw) {
+      const limpio = String(respuestaRaw || "").replace(/\s+/g, " ").trim();
+      if (!limpio) return null;
+      const low = limpio.toLowerCase();
+
+      const mapa = [
+        { keys: ["visión borrosa", "vision borrosa", "borroso", "veo nublado"], note: "Refiere visión borrosa asociada al cuadro actual." },
+        { keys: ["mareo", "mareado", "vértigo", "vertigo", "da vueltas"], note: "Refiere mareo o inestabilidad." },
+        { keys: ["tos seca"], note: "Refiere tos seca." },
+        { keys: ["flema", "con flema"], note: "Refiere tos con flema." },
+        { keys: ["ardor al tragar", "duele al tragar", "dolor al tragar"], note: "Refiere molestia o ardor al tragar." },
+        { keys: ["fiebre", "calentura"], note: "Refiere sensación de fiebre." },
+        { keys: ["escalofrío", "escalofrio", "escalofríos", "escalofrios"], note: "Refiere escalofríos." },
+        { keys: ["congestión", "congestion", "nariz tapada", "mocos"], note: "Refiere congestión nasal o secreción." },
+        { keys: ["falta de aire", "me ahogo", "no puedo respirar"], note: "Refiere falta de aire." },
+        { keys: ["pecho", "opresión", "opresion"], note: "Refiere molestia u opresión en el pecho." },
+        { keys: ["náusea", "nausea", "ganas de vomitar"], note: "Refiere náuseas." },
+        { keys: ["vómito", "vomito"], note: "Refiere vómito." },
+        { keys: ["diarrea"], note: "Refiere diarrea." }
+      ];
+      for (const item of mapa) {
+        if (item.keys.some((k) => low.includes(k))) return item.note;
+      }
+      return `Dato clínico recopilado (${tema || "consulta"}): ${truncateText(limpio, 110)}.`;
+    }
+
+    function registrarHallazgoParaMedico(respuestaUsuario) {
+      if (esDespedida(respuestaUsuario)) return;
+      const hallazgo = convertirRespuestaAClinica(clinicalDialog.topic, respuestaUsuario);
+      if (!hallazgo || clinicalDialog.notes.includes(hallazgo)) return;
+      clinicalDialog.notes.push(hallazgo);
+      try {
+        window.parent.postMessage(
+          { type: "SAM_ENTREVISTA_HALLAZGO", tema: clinicalDialog.topic || "general", hallazgo_clinico: hallazgo },
+          "*"
+        );
+      } catch (_) {}
     }
 
     function generarRespuestaClinicaSAM(userText) {
       const q = String(userText || "").toLowerCase().trim();
       const extraAnt = notaAntecedentes();
 
-      // Al despedirse o cerrar la consulta sí va la frase final
       if (esDespedida(q)) {
         clinicalDialog.topic = null;
         clinicalDialog.step = 0;
@@ -908,18 +875,10 @@
         ]);
       }
 
-      // Saludo limpio: sin la frase final de cierre
       if (
-        q === "hola" ||
-        q === "hola sam" ||
-        q.startsWith("buenos días") ||
-        q.startsWith("buenos dias") ||
-        q.startsWith("buenas tardes") ||
-        q.startsWith("buenas noches") ||
-        q.includes("quién eres") ||
-        q.includes("quien eres") ||
-        q.includes("preséntate") ||
-        q.includes("presentate")
+        q === "hola" || q === "hola sam" || q.startsWith("buenos días") ||
+        q.startsWith("buenos dias") || q.startsWith("buenas tardes") ||
+        q.startsWith("buenas noches") || q.includes("quién eres") || q.includes("quien eres")
       ) {
         hasIntroducedSelf = true;
         return pickNeverRepeated([
@@ -928,25 +887,16 @@
         ]);
       }
 
-      if (q.length > 2) {
-        clinicalDialog.notes.push(userText.trim());
-      }
-
       const nuevoTema = detectarTemaClinico(q);
       if (nuevoTema && nuevoTema !== clinicalDialog.topic) {
         clinicalDialog.topic = nuevoTema;
         clinicalDialog.step = 0;
       }
 
-      // Cuando el usuario pide recomendaciones explícitamente, se entregan y cierra con la frase final
       if (
-        q.includes("qué me recomiendas") ||
-        q.includes("que me recomiendas") ||
-        q.includes("qué hago") ||
-        q.includes("que hago") ||
-        q.includes("consejo") ||
-        q.includes("recomendación") ||
-        q.includes("recomendacion")
+        q.includes("qué me recomiendas") || q.includes("que me recomiendas") ||
+        q.includes("qué hago") || q.includes("que hago") || q.includes("consejo") ||
+        q.includes("recomendación") || q.includes("recomendacion")
       ) {
         if (clinicalDialog.topic) {
           clinicalDialog.step = Math.max(clinicalDialog.step, 2);
@@ -954,10 +904,6 @@
           if (respTema) return respTema;
         }
         return `Te recomiendo mantener una buena hidratación, descansar, evitar automedicarte sin indicación médica y consultar con un médico si los síntomas empeoran.${extraAnt}${CLOSING_CONSULT_PHRASE}`;
-      }
-
-      if (q.includes("pastilla") || q.includes("medicamento") || q.includes("dosis") || q.includes("recordatorio")) {
-        return `Tienes activo el recordatorio de ${vitals.pill}. Tómalo con suficiente agua siguiendo siempre la indicación de tu médico.${CLOSING_CONSULT_PHRASE}`;
       }
 
       if (clinicalDialog.topic) {
@@ -972,7 +918,6 @@
       ]);
     }
 
-    // --- 6. ESCUCHA POR TURNOS LIMPIOS ---
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
     let recognition = null;
     let capturedTranscript = "";
@@ -980,9 +925,6 @@
     let noSpeechTimeout = null;
     let speechEndSilenceTimeout = null;
     let subtitleSyncTimer = null;
-
-    const WAIT_FOR_FIRST_WORD_MS = 5200;
-    const SILENCE_AFTER_SPEECH_MS = 1450;
 
     function clearAllVoiceTimers() {
       clearTimeout(noSpeechTimeout);
@@ -992,14 +934,7 @@
 
     function abortRecognitionSafely() {
       if (!recognition) return;
-      try {
-        recognition.onstart = null;
-        recognition.onspeechstart = null;
-        recognition.onresult = null;
-        recognition.onerror = null;
-        recognition.onend = null;
-        recognition.abort();
-      } catch (_) {}
+      try { recognition.abort(); } catch (_) {}
       recognition = null;
     }
 
@@ -1031,6 +966,7 @@
       }
 
       appendChatBubble("Tú", finalPrompt);
+      registrarHallazgoParaMedico(finalPrompt);
       const despedida = esDespedida(finalPrompt);
       const reply = generarRespuestaClinicaSAM(finalPrompt);
       speakSAM(reply, { resumeListening: !despedida });
@@ -1038,7 +974,7 @@
 
     function startSingleListenTurn(isFollowUp = false) {
       if (!SpeechRecognitionAPI) {
-        showToast("Tu navegador no soporta voz; escribe tu mensaje en el panel.", "bg-amber-400", 4000);
+        showToast("Tu navegador no soporta voz; escribe tu mensaje en el chat.", "bg-amber-400", 4000);
         stopListeningAndGoIdle();
         return;
       }
@@ -1052,22 +988,20 @@
       conversationActive = true;
 
       recognition = new SpeechRecognitionAPI();
-      recognition.lang = "es-ES";
+      recognition.lang = "es-MX";
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
         if (isSpeakingNow || !conversationActive) return;
         setExpression("listening");
         setConvStatus("Escuchando", true);
-
         clearTimeout(noSpeechTimeout);
         noSpeechTimeout = setTimeout(() => {
           if (!hasHeardAnySpeech && !capturedTranscript && conversationActive && !isSpeakingNow) {
             stopListeningAndGoIdle();
           }
-        }, isFollowUp ? 4800 : WAIT_FOR_FIRST_WORD_MS);
+        }, isFollowUp ? 4800 : 5200);
       };
 
       recognition.onspeechstart = () => {
@@ -1081,52 +1015,50 @@
         clearTimeout(noSpeechTimeout);
 
         let fullText = "";
-        for (let i = 0; i < event.results.length; i++) {
-          fullText += " " + event.results[i][0].transcript;
-        }
+        for (let i = 0; i < event.results.length; i++) fullText += " " + event.results[i][0].transcript;
         capturedTranscript = fullText.replace(/\s+/g, " ").trim();
         activeUserDraft = capturedTranscript;
 
         clearTimeout(speechEndSilenceTimeout);
         if (capturedTranscript) {
-          speechEndSilenceTimeout = setTimeout(() => {
-            finalizeTurnAndRespond();
-          }, SILENCE_AFTER_SPEECH_MS);
+          speechEndSilenceTimeout = setTimeout(finalizeTurnAndRespond, 1450);
         }
       };
 
-      recognition.onerror = (event) => {
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-          stopListeningAndGoIdle();
-          showToast("Permite el micrófono en tu navegador o escribe en el panel.", "bg-amber-400", 4500);
-          return;
-        }
-        stopListeningAndGoIdle();
-      };
-
+      recognition.onerror = () => stopListeningAndGoIdle();
       recognition.onend = () => {
         if (isSpeakingNow || !conversationActive) return;
-        clearTimeout(noSpeechTimeout);
-        clearTimeout(speechEndSilenceTimeout);
-        if (capturedTranscript) {
-          finalizeTurnAndRespond();
-        } else {
-          stopListeningAndGoIdle();
-        }
+        if (capturedTranscript) finalizeTurnAndRespond();
+        else stopListeningAndGoIdle();
       };
 
-      try {
-        recognition.start();
-      } catch (_) {
-        stopListeningAndGoIdle();
-      }
+      try { recognition.start(); } catch (_) { stopListeningAndGoIdle(); }
+    }
+
+    function pickHumanSpanishVoice() {
+      const voices = window.speechSynthesis?.getVoices?.() || [];
+      const esVoices = voices.filter((v) => /es(-|_|$)/i.test(v.lang));
+      if (!esVoices.length) return null;
+
+      const preferred = ["paulina", "helena", "mónica", "monica", "jorge", "diego", "google español", "microsoft", "natural", "online", "neural"];
+      esVoices.sort((a, b) => {
+        const sa = preferred.reduce((acc, k) => acc + (a.name.toLowerCase().includes(k) ? 2 : 0), 0);
+        const sb = preferred.reduce((acc, k) => acc + (b.name.toLowerCase().includes(k) ? 2 : 0), 0);
+        return sb - sa;
+      });
+      return esVoices[0];
+    }
+
+    if ("speechSynthesis" in window && typeof window.speechSynthesis.getVoices === "function") {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => pickHumanSpanishVoice();
     }
 
     function startSynchronizedSubtitles(fullText) {
       clearInterval(subtitleSyncTimer);
       const words = fullText.split(/\s+/).filter(Boolean);
       const totalWords = Math.max(words.length, 1);
-      const estimatedDurationMs = Math.max(2500, (totalWords / 2.55) * 1000);
+      const estimatedDurationMs = Math.max(2500, (totalWords / 2.45) * 1000);
       const startTime = performance.now();
 
       const updateChunk = () => {
@@ -1169,12 +1101,10 @@
         isSpeakingNow = false;
         clearInterval(subtitleSyncTimer);
         activeSubtitleChunk = text;
-        hideToastAfter(2200);
+        hideToastAfter(2600);
 
         if (resumeListening) {
-          setTimeout(() => {
-            startSingleListenTurn(true);
-          }, 380);
+          setTimeout(() => startSingleListenTurn(true), 380);
         } else {
           conversationActive = false;
           setConvStatus("En espera", false);
@@ -1185,32 +1115,29 @@
       if ("speechSynthesis" in window) {
         try {
           window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = "es-ES";
-          utter.rate = 1.0;
+          startSynchronizedSubtitles(text);
 
-          let subtitlesStarted = false;
-          const beginSubtitlesOnce = () => {
-            if (subtitlesStarted) return;
-            subtitlesStarted = true;
-            startSynchronizedSubtitles(text);
-          };
+          const chunks = text
+            .replace(/([.!?])\s+/g, "$1|")
+            .split("|")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          const voice = pickHumanSpanishVoice();
 
-          utter.onstart = beginSubtitlesOnce;
-          utter.onboundary = (ev) => {
-            beginSubtitlesOnce();
-            if (typeof ev.charIndex === "number" && ev.charIndex >= 0) {
-              const spokenSoFar = text.slice(0, Math.min(text.length, ev.charIndex + 18)).trim();
-              const words = spokenSoFar.split(/\s+/);
-              activeSubtitleChunk = words.slice(Math.max(0, words.length - 12)).join(" ");
+          chunks.forEach((chunk, idx) => {
+            const utter = new SpeechSynthesisUtterance(chunk);
+            if (voice) utter.voice = voice;
+            utter.lang = voice?.lang || "es-MX";
+            utter.rate = 0.96;
+            utter.pitch = 1.02;
+            if (idx === chunks.length - 1) {
+              utter.onend = finishSpeaking;
+              utter.onerror = finishSpeaking;
             }
-          };
-          utter.onend = finishSpeaking;
-          utter.onerror = finishSpeaking;
+            window.speechSynthesis.speak(utter);
+          });
 
-          window.speechSynthesis.speak(utter);
-          setTimeout(beginSubtitlesOnce, 180);
-          setTimeout(finishSpeaking, Math.max(3200, text.length * 88));
+          setTimeout(finishSpeaking, Math.max(3500, text.length * 95));
           return;
         } catch (_) {}
       }
@@ -1221,52 +1148,35 @@
 
     function onTalkButtonPressed() {
       if (isSpeakingNow) return;
-
       if (!hasIntroducedSelf) {
         hasIntroducedSelf = true;
-        const intro = "Hola, soy SAM, tu asistente de asistencia médica. Cuéntame cómo te sientes hoy o qué molestia tienes.";
-        speakSAM(intro, { resumeListening: true });
+        speakSAM("Hola, soy SAM, tu asistente de asistencia médica. Cuéntame cómo te sientes hoy o qué molestia tienes.", { resumeListening: true });
       } else {
         startSingleListenTurn(false);
       }
     }
 
-    // --- SINCRONIZACIÓN CON LA PESTAÑA DE PREDIAGNÓSTICO DE SAM ---
     function syncWithSAMData(data) {
       if (!data) return;
-
       if (data.nombre) vitals.paciente = String(data.nombre);
-      if (data.edad !== undefined) vitals.edad = Number(data.edad);
+      if (data.edad !== undefined && data.edad !== null) vitals.edad = Number(data.edad);
       if (data.sexo) vitals.sexo = String(data.sexo);
       if (data.nivel_urgencia) vitals.urgencia = String(data.nivel_urgencia);
       if (data.estado_clinico) vitals.estado = String(data.estado_clinico);
       if (data.sintomas) vitals.sintomas = String(data.sintomas);
       if (data.antecedentes) vitals.antecedentes = String(data.antecedentes);
+      if (data.temperatura !== undefined && data.temperatura !== null) vitals.temp = `${Number(data.temperatura).toFixed(1)} °C`;
+      if (data.pulso !== undefined && data.pulso !== null) vitals.hr = `${data.pulso} bpm`;
+      if (data.oxigeno !== undefined && data.oxigeno !== null) vitals.spo2 = `${data.oxigeno} %`;
+      if (data.peso !== undefined && data.peso !== null) vitals.weight = `${Number(data.peso).toFixed(1)} kg`;
+      if (data.estatura !== undefined && data.estatura !== null) vitals.height = `~${(Number(data.estatura) / 100).toFixed(2)} m`;
 
-      if (data.temperatura !== undefined) vitals.temp = `${Number(data.temperatura).toFixed(1)} °C`;
-      if (data.pulso !== undefined) vitals.hr = `${data.pulso} bpm`;
-      if (data.oxigeno !== undefined) vitals.spo2 = `${data.oxigeno} %`;
-      if (data.peso !== undefined) vitals.weight = `${Number(data.peso).toFixed(1)} kg`;
-      if (data.estatura !== undefined) vitals.height = `~${(Number(data.estatura) / 100).toFixed(2)} m`;
-
-      const setEl = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = val;
-      };
+      const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
       setEl("vital-temp", vitals.temp);
       setEl("vital-hr", vitals.hr);
       setEl("vital-spo2", vitals.spo2);
       setEl("vital-weight", vitals.weight);
       setEl("vital-height", vitals.height);
-
-      if (!isSpeakingNow && !conversationActive) {
-        if (data.nivel_urgencia && data.nivel_urgencia !== "CÓDIGO VERDE") {
-          vitals.pill = `${vitals.paciente} · ${vitals.urgencia}`;
-          currentExpression = "reminder";
-        } else {
-          currentExpression = "cute";
-        }
-      }
 
       drawFace(performance.now() / 1000);
       drawChest();
@@ -1275,26 +1185,14 @@
     try {
       const params = new URLSearchParams(window.location.search);
       const rawData = params.get("data");
-      if (rawData) {
-        syncWithSAMData(JSON.parse(decodeURIComponent(rawData)));
-      }
+      if (rawData) syncWithSAMData(JSON.parse(decodeURIComponent(rawData)));
     } catch (_) {}
 
-    if (window.MEDIBOT_DATA) {
-      syncWithSAMData(window.MEDIBOT_DATA);
-    }
-
     window.addEventListener("message", (event) => {
-      if (event.data && event.data.type === "SAM_SYNC_DIAGNOSTICO") {
-        syncWithSAMData(event.data.data);
-      }
+      if (event.data && event.data.type === "SAM_SYNC_DIAGNOSTICO") syncWithSAMData(event.data.data);
     });
 
-    window.addEventListener("medibot:dataUpdated", (e) => {
-      syncWithSAMData(e.detail);
-    });
-
-    // --- 7. CONSTRUCCIÓN DE SAM 3D ---
+    // --- CONSTRUCCIÓN 3D DE SAM ---
     const robotGroup = new THREE.Group();
     scene.add(robotGroup);
 
@@ -1302,12 +1200,7 @@
     const blueMat = new THREE.MeshStandardMaterial({ color: "#38bdf8", roughness: 0.35, metalness: 0.08 });
     const darkMat = new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.35, metalness: 0.2 });
     const wheelMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.8, metalness: 0.1 });
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: "#bae6fd",
-      transparent: true,
-      opacity: 0.45,
-      roughness: 0.15
-    });
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: "#bae6fd", transparent: true, opacity: 0.45, roughness: 0.15 });
 
     function tagPart(group, msg) {
       group.traverse((child) => {
@@ -1321,286 +1214,154 @@
 
     const baseGroup = new THREE.Group();
     baseGroup.position.y = 0.18;
-
-    const baseBody = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.68, 0.72, 0.24, 40),
-      whiteMat
-    );
-    baseGroup.add(baseBody);
-
-    const baseBand = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.70, 0.70, 0.045, 40),
-      blueMat
-    );
+    baseGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.24, 40), whiteMat));
+    const baseBand = new THREE.Mesh(new THREE.CylinderGeometry(0.70, 0.70, 0.045, 40), blueMat);
     baseBand.position.y = -0.02;
     baseGroup.add(baseBand);
 
     const wheelGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 24);
     wheelGeo.rotateZ(Math.PI / 2);
-    const wheelPositions = [
-      [-0.58, -0.04, 0.32],
-      [0.58, -0.04, 0.32],
-      [-0.58, -0.04, -0.32],
-      [0.58, -0.04, -0.32]
-    ];
-    wheelPositions.forEach(([x, y, z]) => {
+    [[-0.58, -0.04, 0.32], [0.58, -0.04, 0.32], [-0.58, -0.04, -0.32], [0.58, -0.04, -0.32]].forEach(([x, y, z]) => {
       const wheel = new THREE.Mesh(wheelGeo, wheelMat);
       wheel.position.set(x, y, z);
       baseGroup.add(wheel);
     });
-
-    const scalePlate = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.26, 0.03, 28),
-      blueMat
-    );
-    scalePlate.scale.set(1.2, 1, 0.8);
-    scalePlate.position.set(0, 0.13, 0.42);
-    baseGroup.add(scalePlate);
-
-    tagPart(baseGroup, "Base con 4 llantas (movilidad sin piernas bípedas) y báscula para medir peso.");
+    tagPart(baseGroup, "Base con 4 llantas y báscula.");
     robotGroup.add(baseGroup);
 
     const bodyGroup = new THREE.Group();
     bodyGroup.position.set(0, 1.05, 0);
-
-    const torsoSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.72, 40, 32),
-      whiteMat
-    );
+    const torsoSphere = new THREE.Mesh(new THREE.SphereGeometry(0.72, 40, 32), whiteMat);
     torsoSphere.scale.set(1.04, 0.96, 0.96);
     bodyGroup.add(torsoSphere);
-
-    const sidePatchGeo = new THREE.SphereGeometry(0.26, 24, 20);
-    sidePatchGeo.scale(0.25, 1.1, 0.85);
-    const leftPatch = new THREE.Mesh(sidePatchGeo, blueMat);
-    leftPatch.position.set(-0.73, 0.02, 0);
-    const rightPatch = new THREE.Mesh(sidePatchGeo, blueMat);
-    rightPatch.position.set(0.73, 0.02, 0);
-    bodyGroup.add(leftPatch, rightPatch);
 
     const chestScreenGroup = new THREE.Group();
     chestScreenGroup.position.set(0, 0.16, 0.67);
     chestScreenGroup.rotation.x = -0.14;
-
-    const chestFrame = new THREE.Mesh(
-      new THREE.BoxGeometry(0.78, 0.52, 0.04),
-      darkMat
-    );
-    chestScreenGroup.add(chestFrame);
-
-    const chestDisplay = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.72, 0.46),
-      new THREE.MeshBasicMaterial({ map: chestTexture })
-    );
+    chestScreenGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.52, 0.04), darkMat));
+    const chestDisplay = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.46), new THREE.MeshBasicMaterial({ map: chestTexture }));
     chestDisplay.position.z = 0.022;
     chestScreenGroup.add(chestDisplay);
     bodyGroup.add(chestScreenGroup);
 
     const pillGroup = new THREE.Group();
     pillGroup.position.set(0, -0.32, 0.62);
-
-    const pillHousing = new THREE.Mesh(
-      new THREE.BoxGeometry(0.62, 0.22, 0.18),
-      darkMat
-    );
-    pillGroup.add(pillHousing);
-
+    pillGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.18), darkMat));
     const drawerGroup = new THREE.Group();
     drawerGroup.position.set(0, -0.01, 0.02);
-
-    const tray = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.14, 0.18), whiteMat);
-    drawerGroup.add(tray);
-
-    const pillColors = ["#38bdf8", "#fb7185", "#34d399", "#fbbf24"];
-    pillColors.forEach((hex, idx) => {
-      const pill = new THREE.Mesh(
-        new THREE.SphereGeometry(0.035, 12, 12),
-        new THREE.MeshStandardMaterial({ color: hex, roughness: 0.3 })
-      );
-      pill.scale.set(1.4, 0.8, 0.8);
-      pill.position.set(-0.18 + idx * 0.12, 0.08, 0.03);
-      drawerGroup.add(pill);
-    });
+    drawerGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.14, 0.18), whiteMat));
     pillGroup.add(drawerGroup);
-
     const doorPivot = new THREE.Group();
     doorPivot.position.set(0, -0.10, 0.10);
     const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.20, 0.015), glassMat);
     doorMesh.position.set(0, 0.10, 0);
     doorPivot.add(doorMesh);
     pillGroup.add(doorPivot);
-
     bodyGroup.add(pillGroup);
-    tagPart(bodyGroup, "Cuerpo redondo con pantalla interactiva de prediagnóstico y dispensador de pastillas.");
+    tagPart(bodyGroup, "Cuerpo redondo con pantalla y pastillero.");
     robotGroup.add(bodyGroup);
 
     function createArm(side) {
       const pivot = new THREE.Group();
       pivot.position.set(side * 0.78, 1.22, 0.02);
-
-      const joint = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 20), blueMat);
-      pivot.add(joint);
-
+      pivot.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 20), blueMat));
       const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.09, 0.42, 20), whiteMat);
       upper.position.y = -0.22;
       pivot.add(upper);
-
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 20), whiteMat);
       hand.position.y = -0.45;
       pivot.add(hand);
-
-      if (side > 0) {
-        const sensor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, 0.12), blueMat);
-        sensor.position.set(0.08, -0.26, 0.02);
-        pivot.add(sensor);
-      }
-
       return pivot;
     }
-
     const leftArmPivot = createArm(-1);
     const rightArmPivot = createArm(1);
-    tagPart(leftArmPivot, "Brazo izquierdo articulado para asistencia.");
-    tagPart(rightArmPivot, "Brazo derecho con sensores de temperatura, ritmo cardíaco, oxigenación y presión.");
     robotGroup.add(leftArmPivot, rightArmPivot);
 
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 1.98, 0.04);
-
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.25, 0.16, 24), blueMat);
-    neck.position.set(0, -0.44, 0);
-    headGroup.add(neck);
-
-    const headSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.50, 36, 28),
-      whiteMat
-    );
+    const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.50, 36, 28), whiteMat);
     headSphere.scale.set(1.12, 0.94, 0.96);
     headGroup.add(headSphere);
 
     const faceMountGroup = new THREE.Group();
     faceMountGroup.position.set(0, 0.02, 0.495);
-
-    const faceBezel = new THREE.Mesh(
-      new THREE.BoxGeometry(0.76, 0.48, 0.045),
-      darkMat
-    );
-    faceMountGroup.add(faceBezel);
-
-    const faceBorder = new THREE.Mesh(
-      new THREE.BoxGeometry(0.79, 0.51, 0.025),
-      blueMat
-    );
-    faceBorder.position.z = -0.008;
-    faceMountGroup.add(faceBorder);
-
-    const faceScreenMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.70, 0.42),
-      new THREE.MeshBasicMaterial({ map: faceTexture })
-    );
+    faceMountGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.48, 0.045), darkMat));
+    const faceScreenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.42), new THREE.MeshBasicMaterial({ map: faceTexture }));
     faceScreenMesh.position.z = 0.025;
     faceMountGroup.add(faceScreenMesh);
-
     headGroup.add(faceMountGroup);
-    tagPart(headGroup, "Cabeza de SAM con pantalla facial frontal exterior visible.");
+    tagPart(headGroup, "Cabeza de SAM.");
     robotGroup.add(headGroup);
 
-    // --- 8. CÁMARAS ---
+    // SOLO 2 cámaras: Cara y Cuerpo completo
     const cameraPresets = {
       face: { pos: new THREE.Vector3(0, 2.02, 1.85), target: new THREE.Vector3(0, 2.00, 0.52) },
-      overview: { pos: new THREE.Vector3(2.25, 1.75, 3.35), target: new THREE.Vector3(0, 1.15, 0.05) },
-      vitals: { pos: new THREE.Vector3(0.25, 1.24, 2.15), target: new THREE.Vector3(0, 1.20, 0.55) },
-      pills: { pos: new THREE.Vector3(0.35, 0.82, 2.05), target: new THREE.Vector3(0, 0.72, 0.55) },
-      wheels: { pos: new THREE.Vector3(1.75, 0.50, 2.05), target: new THREE.Vector3(0, 0.22, 0.15) }
+      body: { pos: new THREE.Vector3(0.35, 1.35, 3.85), target: new THREE.Vector3(0, 1.05, 0.10) }
     };
 
     let isTransitioning = false;
     let desiredCamPos = cameraPresets.face.pos.clone();
     let desiredTarget = cameraPresets.face.target.clone();
-
     camera.position.copy(desiredCamPos);
     controls.target.copy(desiredTarget);
     controls.update();
 
-    controls.addEventListener("start", () => {
-      isTransitioning = false;
-    });
+    controls.addEventListener("start", () => { isTransitioning = false; });
 
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let downPos = { x: 0, y: 0 };
-
-    container.addEventListener("pointerdown", (e) => {
-      downPos = { x: e.clientX, y: e.clientY };
-    });
-
-    container.addEventListener("pointerup", (e) => {
-      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(robotGroup.children, true);
-      if (hits.length > 0 && hits[0].object.userData && hits[0].object.userData.toastMsg) {
-        showToast(hits[0].object.userData.toastMsg, "bg-sky-400", 3500);
-      }
-    });
-
-    // --- 9. INTERACTIVIDAD Y CONTROLES ---
     let drawerOpen = false;
     let currentDrawerZ = 0.02;
     let currentDoorAngle = 0;
 
     function setDrawer(open) {
       drawerOpen = open;
-      document.getElementById("toggle-drawer-btn").textContent = drawerOpen ? "Cerrar Pastillero" : "Abrir Pastillero";
-      showToast(drawerOpen ? "Bandeja de pastillas abierta." : "Pastillero cerrado.", "bg-emerald-400", 3000);
+      const btn = document.getElementById("toggle-drawer-btn");
+      if (btn) btn.textContent = drawerOpen ? "Cerrar Pastillero" : "Abrir Pastillero";
     }
-
-    document.getElementById("toggle-drawer-btn").addEventListener("click", () => setDrawer(!drawerOpen));
 
     function setExpression(expr) {
       currentExpression = expr;
-      document.querySelectorAll(".expr-btn").forEach((btn) => {
-        const active = btn.getAttribute("data-expr") === expr;
-        btn.className = active
-          ? "expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white shadow-sm transition cursor-pointer"
-          : "expr-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer";
-      });
       drawFace(performance.now() * 0.001);
     }
 
-    document.querySelectorAll(".expr-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const expr = btn.getAttribute("data-expr");
-        setExpression(expr);
-        const labels = {
-          cute: "Vista Cara activada en pantalla frontal de SAM.",
-          listening: "Modo Escuchando activado.",
-          speaking: "Modo Hablando activado.",
-          reminder: `Recordatorio de pastilla: ${vitals.pill}.`
-        };
-        showToast(labels[expr] || "Expresión actualizada.", "bg-sky-400", 3000);
-      });
-    });
-
     voiceBtn.addEventListener("click", onTalkButtonPressed);
 
-    const chatInputEl = document.getElementById("chat-text-input");
-    const chatSendBtn = document.getElementById("chat-send-btn");
-    function handleTextChatSend() {
-      const val = (chatInputEl?.value || "").trim();
+    function submitTextMessage(raw) {
+      const val = String(raw || "").trim();
       if (!val) return;
-      chatInputEl.value = "";
       appendChatBubble("Tú", val);
+      registrarHallazgoParaMedico(val);
       const despedida = esDespedida(val);
       const reply = generarRespuestaClinicaSAM(val);
       speakSAM(reply, { resumeListening: conversationActive && !despedida });
     }
-    chatSendBtn?.addEventListener("click", handleTextChatSend);
+
+    const dockForm = document.getElementById("dock-chat-form");
+    const dockInput = document.getElementById("dock-chat-input");
+    dockForm?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!dockInput) return;
+      const val = dockInput.value.trim();
+      if (!val) return;
+      dockInput.value = "";
+      submitTextMessage(val);
+    });
+
+    const chatInputEl = document.getElementById("chat-text-input");
+    const chatSendBtn = document.getElementById("chat-send-btn");
+    chatSendBtn?.addEventListener("click", () => {
+      const val = (chatInputEl?.value || "").trim();
+      if (!val) return;
+      chatInputEl.value = "";
+      submitTextMessage(val);
+    });
     chatInputEl?.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") handleTextChatSend();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const val = (chatInputEl?.value || "").trim();
+        if (!val) return;
+        chatInputEl.value = "";
+        submitTextMessage(val);
+      }
     });
 
     document.querySelectorAll(".cam-btn").forEach((btn) => {
@@ -1608,7 +1369,6 @@
         const key = btn.getAttribute("data-cam");
         const preset = cameraPresets[key];
         if (!preset) return;
-
         desiredCamPos.copy(preset.pos);
         desiredTarget.copy(preset.target);
         isTransitioning = true;
@@ -1616,33 +1376,22 @@
         document.querySelectorAll(".cam-btn").forEach((b) => {
           const active = b.getAttribute("data-cam") === key;
           b.className = active
-            ? "cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white transition cursor-pointer"
-            : "cam-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer";
+            ? "cam-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-sky-500 text-white transition cursor-pointer"
+            : "cam-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer";
         });
-
-        if (key === "pills") {
-          setDrawer(true);
-        }
       });
     });
 
-    document.getElementById("sim-vitals-btn").addEventListener("click", () => {
+    document.getElementById("toggle-drawer-btn")?.addEventListener("click", () => setDrawer(!drawerOpen));
+
+    document.getElementById("sim-vitals-btn")?.addEventListener("click", () => {
       vitals.temp = `${(36.3 + Math.random() * 0.6).toFixed(1)} °C`;
       vitals.hr = `${Math.floor(68 + Math.random() * 18)} bpm`;
       vitals.spo2 = `${Math.floor(97 + Math.random() * 3)} %`;
       vitals.bp = `${Math.floor(112 + Math.random() * 12)}/${Math.floor(70 + Math.random() * 10)} mmHg`;
       vitals.weight = `${(65 + Math.random() * 8).toFixed(1)} kg`;
       vitals.height = `~${(1.62 + Math.random() * 0.14).toFixed(2)} m`;
-
-      document.getElementById("vital-temp").textContent = vitals.temp;
-      document.getElementById("vital-hr").textContent = vitals.hr;
-      document.getElementById("vital-spo2").textContent = vitals.spo2;
-      document.getElementById("vital-bp").textContent = vitals.bp;
-      document.getElementById("vital-weight").textContent = vitals.weight;
-      document.getElementById("vital-height").textContent = vitals.height;
-
-      drawChest();
-      drawFace(performance.now() * 0.001);
+      syncWithSAMData(vitals);
       showToast("Signos vitales actualizados en la pantalla de SAM.", "bg-teal-400", 3000);
     });
 
@@ -1668,9 +1417,8 @@
         panel.classList.remove("translate-x-0", "opacity-100", "pointer-events-auto");
       }
     }
-
-    document.getElementById("toggle-panel-btn").addEventListener("click", () => togglePanel(!panelOpen));
-    document.getElementById("close-panel-btn").addEventListener("click", () => togglePanel(false));
+    document.getElementById("toggle-panel-btn")?.addEventListener("click", () => togglePanel(!panelOpen));
+    document.getElementById("close-panel-btn")?.addEventListener("click", () => togglePanel(false));
 
     function onResize() {
       const w = container.clientWidth;
@@ -1686,7 +1434,6 @@
 
     function animate(now) {
       requestAnimationFrame(animate);
-
       const dt = Math.min((now - lastTime) * 0.001, 0.05);
       lastTime = now;
       const t = now * 0.001;
@@ -1718,7 +1465,6 @@
         drawFace(t);
         lastFaceUpdate = now;
       }
-
       renderer.render(scene, camera);
     }
 
