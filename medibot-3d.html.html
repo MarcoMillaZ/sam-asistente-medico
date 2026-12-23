@@ -256,7 +256,7 @@
       { id: 4, title: "Medir el peso", detail: "Plataforma de báscula integrada en la base inferior.", tag: "Base" },
       { id: 5, title: "Medir la estatura (aprox.)", detail: "Estimación aproximada mediante sensor superior.", tag: "Sensor" },
       { id: 6, title: "Almacenar insumos", detail: "Compartimentos internos protegidos en el abdomen.", tag: "Base" },
-      { id: 7, title: "Recordatorio clínico", detail: "Alerta en pantalla y voz para seguimiento.", tag: "UX" },
+      { id: 7, title: "Seguimiento clínico", detail: "Orientación en pantalla y voz para seguimiento.", tag: "UX" },
       { id: 8, title: "Medir la presión", detail: "Módulo de presión arterial en el brazo derecho.", tag: "Biometría" },
       { id: 9, title: "Pantalla interactiva para prediagnóstico", detail: "Monitor frontal en el pecho con preguntas y signos.", tag: "Pantalla" },
       { id: 10, title: "Que pueda hablar y escuchar", detail: "Micrófono y bocina para conversación asistida por IA.", tag: "Voz" },
@@ -660,7 +660,7 @@
 
     const RUIDO_CONVERSACIONAL = [
       "hola", "hola sam", "buenos días", "buenos dias", "buenas tardes", "buenas noches",
-      "ok", "okay", "vale", "listo", "gracias", "muchas gracias", "bye", "adiós", "adios",
+      "ok", "okay", "okey", "vale", "listo", "gracias", "muchas gracias", "bye", "adiós", "adios",
       "hasta luego", "nos vemos", "eso es todo", "nada más", "nada mas", "sí", "si", "no"
     ];
 
@@ -668,7 +668,7 @@
       const limpio = textoLow.replace(/[.,!?¿¡]/g, "").trim();
       if (!limpio) return true;
       if (RUIDO_CONVERSACIONAL.includes(limpio)) return true;
-      return /^(ok|okay|vale|listo|gracias|bye|adiós|adios)(\s+(sam|bye|gracias))?$/i.test(limpio);
+      return /^(ok|okay|okey|vale|listo|gracias|bye|adiós|adios)(\s+(sam|bye|gracias))?$/i.test(limpio);
     }
 
     function extraerHallazgosMedicos(respuestaRaw) {
@@ -736,7 +736,7 @@
 
     function notaAntecedentes() {
       const ant = String(vitals.antecedentes || "").toLowerCase();
-      if (vitals.sexo === "Niña/Niño" || Number(vitals.edad) < 12) return " Al tratarse de un paciente menor de edad, recuerda siempre contar con supervisión de un adulto y evitar automedicarte.";
+      if (vitals.sexo === "Niña/Niño" || Number(vitals.edad) < 12) return " Al tratarse de un paciente menor de edad, recuerda siempre contar con supervisión de un adulto.";
       if (ant.includes("diabetes")) return " Por tu diabetes, vigila también tu glucosa y mantente bien hidratado.";
       if (ant.includes("hipertensión") || ant.includes("hipertension")) return " Con tu antecedente de presión alta, procura descansar y evitar esfuerzos bruscos.";
       if (ant.includes("asma") || ant.includes("respiratorio")) return " Por tu antecedente respiratorio, ten cerca tu inhalador indicado por si notas silbido o cierre en el pecho.";
@@ -761,7 +761,7 @@
       if (tema === "gripa") {
         if (step === 0) return "Entiendo que sientes malestar de gripe. ¿Predomina más la congestión nasal o los estornudos, o sientes también cuerpo cortado o cansancio?";
         if (step === 1) return "Comprendo. ¿Desde cuándo empezaste a sentir esos síntomas y has tenido calentura?";
-        return `Con lo que me has contado, te recomiendo tomar abundantes líquidos, descansar bien, mantener ventilado el ambiente y evitar automedicarte sin indicación médica.${extraAnt} Si notas falta de aire o que el malestar empeora, acude a un médico.${CLOSING_CONSULT_PHRASE}`;
+        return `Con lo que me has contado, te recomiendo tomar abundantes líquidos, descansar bien y mantener ventilado el ambiente.${extraAnt} Si notas falta de aire o que el malestar empeora, acude a un médico.${CLOSING_CONSULT_PHRASE}`;
       }
       if (tema === "garganta") {
         if (step === 0) return "Entiendo, sientes molestia en la garganta o al toser. ¿Notas ardor al tragar, tos seca o con flema?";
@@ -827,7 +827,7 @@
           const respTema = responderPorTemaYPaso(clinicalDialog.topic, q, extraAnt);
           if (respTema) return respTema;
         }
-        return `Te recomiendo mantener una buena hidratación, descansar, evitar automedicarte sin indicación médica y consultar con un médico si los síntomas empeoran.${extraAnt}${CLOSING_CONSULT_PHRASE}`;
+        return `Te recomiendo mantener una buena hidratación, descansar y consultar con un médico si los síntomas empeoran.${extraAnt}${CLOSING_CONSULT_PHRASE}`;
       }
       if (clinicalDialog.topic) {
         const respProgresiva = responderPorTemaYPaso(clinicalDialog.topic, q, extraAnt);
@@ -943,13 +943,23 @@
       const voices = window.speechSynthesis?.getVoices?.() || [];
       const esVoices = voices.filter((v) => /es(-|_|$)/i.test(v.lang));
       if (!esVoices.length) return null;
-      const preferred = ["paulina", "sofía", "sofia", "camila", "lucía", "lucia", "helena", "mónica", "monica", "natural", "online", "neural", "google español", "microsoft"];
+      const preferred = [
+        "paulina", "sofía", "sofia", "camila", "lucía", "lucia", "helena", "mónica", "monica",
+        "dalia", "paloma", "ximena", "valentina", "natural", "online", "neural", "google español", "microsoft"
+      ];
       esVoices.sort((a, b) => {
-        const sa = preferred.reduce((acc, k) => acc + (a.name.toLowerCase().includes(k) ? 2 : 0), 0);
-        const sb = preferred.reduce((acc, k) => acc + (b.name.toLowerCase().includes(k) ? 2 : 0), 0);
+        const sa = preferred.reduce((acc, k) => acc + (a.name.toLowerCase().includes(k) ? 3 : 0), 0);
+        const sb = preferred.reduce((acc, k) => acc + (b.name.toLowerCase().includes(k) ? 3 : 0), 0);
         return sb - sa;
       });
       return esVoices[0];
+    }
+
+    function prepararTextoParaVozTierna(text) {
+      return String(text || "")
+        .replace(/\bSAM\b/g, "Sam")
+        .replace(/\s+/g, " ")
+        .trim();
     }
 
     if ("speechSynthesis" in window && typeof window.speechSynthesis.getVoices === "function") {
@@ -961,7 +971,7 @@
       clearInterval(subtitleSyncTimer);
       const words = fullText.split(/\s+/).filter(Boolean);
       const totalWords = Math.max(words.length, 1);
-      const estimatedDurationMs = Math.max(2600, (totalWords / 2.25) * 1000);
+      const estimatedDurationMs = Math.max(2800, (totalWords / 2.05) * 1000);
       const startTime = performance.now();
       const updateChunk = () => {
         const progress = Math.min(1, (performance.now() - startTime) / estimatedDurationMs);
@@ -990,15 +1000,17 @@
       setVoiceButtonState("speaking");
 
       let finished = false;
+      let fallbackTimer = null;
       const finishSpeaking = () => {
         if (finished) return;
         finished = true;
+        clearTimeout(fallbackTimer);
         isSpeakingNow = false;
         clearInterval(subtitleSyncTimer);
         activeSubtitleChunk = text;
         hideToastAfter(2600);
         if (resumeListening) {
-          setTimeout(() => startSingleListenTurn(true), 420);
+          setTimeout(() => startSingleListenTurn(true), 450);
         } else {
           conversationActive = false;
           setConvStatus("En espera", false);
@@ -1007,27 +1019,32 @@
         }
       };
 
+      const spokenText = prepararTextoParaVozTierna(text);
       if ("speechSynthesis" in window) {
         try {
           window.speechSynthesis.cancel();
           startSynchronizedSubtitles(text);
-          const chunks = text.replace(/([.!?])\s+/g, "$1|").split("|").map((s) => s.trim()).filter(Boolean);
+          const chunks = spokenText.replace(/([.!?])\s+/g, "$1|").split("|").map((s) => s.trim()).filter(Boolean);
           const voice = pickTenderSpanishVoice();
           chunks.forEach((chunk, idx) => {
             const utter = new SpeechSynthesisUtterance(chunk);
             if (voice) utter.voice = voice;
             utter.lang = voice?.lang || "es-MX";
-            utter.rate = 0.91;
-            utter.pitch = 1.08;
-            if (idx === chunks.length - 1) { utter.onend = finishSpeaking; utter.onerror = finishSpeaking; }
+            utter.rate = 0.88;
+            utter.pitch = 1.12;
+            utter.volume = 0.96;
+            if (idx === chunks.length - 1) {
+              utter.onend = () => setTimeout(finishSpeaking, 220);
+              utter.onerror = finishSpeaking;
+            }
             window.speechSynthesis.speak(utter);
           });
-          setTimeout(finishSpeaking, Math.max(3800, text.length * 105));
+          fallbackTimer = setTimeout(finishSpeaking, Math.max(4600, spokenText.length * 125));
           return;
         } catch (_) {}
       }
       startSynchronizedSubtitles(text);
-      setTimeout(finishSpeaking, Math.max(2800, text.length * 78));
+      fallbackTimer = setTimeout(finishSpeaking, Math.max(3000, spokenText.length * 85));
     }
 
     function onTalkButtonPressed() {
@@ -1111,20 +1128,20 @@
     chestScreenGroup.add(chestDisplay);
     bodyGroup.add(chestScreenGroup);
 
-    const pillGroup = new THREE.Group();
-    pillGroup.position.set(0, -0.32, 0.62);
-    pillGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.18), darkMat));
+    const compGroup = new THREE.Group();
+    compGroup.position.set(0, -0.32, 0.62);
+    compGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.18), darkMat));
     const drawerGroup = new THREE.Group();
     drawerGroup.position.set(0, -0.01, 0.02);
     drawerGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.14, 0.18), whiteMat));
-    pillGroup.add(drawerGroup);
+    compGroup.add(drawerGroup);
     const doorPivot = new THREE.Group();
     doorPivot.position.set(0, -0.10, 0.10);
     const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.20, 0.015), glassMat);
     doorMesh.position.set(0, 0.10, 0);
     doorPivot.add(doorMesh);
-    pillGroup.add(doorPivot);
-    bodyGroup.add(pillGroup);
+    compGroup.add(doorPivot);
+    bodyGroup.add(compGroup);
     robotGroup.add(bodyGroup);
 
     function createArm(side) {
