@@ -65,7 +65,6 @@ OPCIONES_SEXO = [
 ]
 
 OPCIONES_EMBARAZO = [
-    "No especificado",
     "Sí",
     "No",
 ]
@@ -215,7 +214,7 @@ def analizar_antecedentes_inteligente(
   embarazo_confirmado = (sexo == "Mujer" and embarazada == "Sí") or any(
       k in low for k in ["embaraz", "gestac", "gravidez"]
   )
-  if embarazo_confirmado:
+  if embarazo_confirmado and "embarazo: no" not in low:
     consideraciones.append(
         "Condición de **Embarazo**: priorizar seguridad materno-fetal, evitar fármacos contraindicados en gestación y vigilar signos de alarma."
     )
@@ -349,11 +348,11 @@ def calcular_prediagnostico(
   orientaciones_sindromicas = []
   if any(k in sint_lower for k in ["gripa", "gripe", "congestión", "congestion", "mocos", "estornud", "tos", "garganta", "tragar"]):
     orientaciones_sindromicas.append("Cuadro respiratorio alto / viral leve a moderado (evaluación clínica general).")
-  if any(k in sint_lower for k in ["fiebre", "calentura", "escalofr", "cuerpo cortado", "cansancio", "debilidad"]):
+  if any(k in sint_lower for k in ["fiebre", "calentura", "escalofr", "cuerpo cortado", "cansancio", "debilidad", "fatiga"]):
     orientaciones_sindromicas.append("Malestar general o síndrome febril inespecífico.")
   if any(k in sint_lower for k in ["cabeza", "cefalea", "mareo", "visión borrosa", "vision borrosa"]):
     orientaciones_sindromicas.append("Cefalea o síntomas neurológicos/vestibulares a precisar en consulta.")
-  if any(k in sint_lower for k in ["estómago", "estomago", "náusea", "nausea", "vómito", "vomito", "diarrea", "abdomen"]):
+  if any(k in sint_lower for k in ["estómago", "estomago", "náusea", "nausea", "vómito", "vomito", "diarrea", "abdomen", "cólico", "colico"]):
     orientaciones_sindromicas.append("Molestia gastrointestinal inespecífica.")
   if not orientaciones_sindromicas:
     orientaciones_sindromicas.append(
@@ -592,10 +591,10 @@ def main_page():
         embarazo_in = (
             ui.select(
                 OPCIONES_EMBARAZO,
-                label="¿Está embarazada?",
-                value="No especificado",
+                label="¿Está embarazada? *",
+                value=None,
             )
-            .props("outlined dense color=indigo-10")
+            .props("outlined dense clearable color=indigo-10")
             .classes("w-full")
         )
         embarazo_in.set_visibility(False)
@@ -604,7 +603,7 @@ def main_page():
           es_mujer = e.value == "Mujer"
           embarazo_in.set_visibility(es_mujer)
           if not es_mujer:
-            embarazo_in.value = "No especificado"
+            embarazo_in.value = None
 
         sexo_in.on_value_change(on_sexo_change)
 
@@ -822,6 +821,8 @@ def main_page():
       faltantes.append("Edad")
     if sexo_in.value not in OPCIONES_SEXO:
       faltantes.append("Sexo")
+    if sexo_in.value == "Mujer" and embarazo_in.value not in OPCIONES_EMBARAZO:
+      faltantes.append("¿Está embarazada?")
     if not (sintomas_in.value or "").strip():
       faltantes.append("Síntomas reportados")
     return faltantes
@@ -883,6 +884,9 @@ def main_page():
     args = event.args or {}
     hallazgo = (args.get("hallazgo_clinico") or "").strip()
     if not hallazgo:
+      return
+    low = hallazgo.lower()
+    if low in ("ok", "bye", "ok, sam bye", "gracias", "hola", "adiós", "adios"):
       return
     lista = estado_paciente.setdefault("hallazgos_3d", [])
     if hallazgo not in lista:
