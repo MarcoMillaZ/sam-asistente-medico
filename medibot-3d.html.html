@@ -11,9 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
@@ -33,35 +31,17 @@
       cursor: grab;
       touch-action: none;
     }
-    #scene-container:active {
-      cursor: grabbing;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
-    }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.04);
-      border-radius: 9999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(14, 165, 233, 0.32);
-      border-radius: 9999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(14, 165, 233, 0.52);
-    }
+    #scene-container:active { cursor: grabbing; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.04); border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(14, 165, 233, 0.32); border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(14, 165, 233, 0.52); }
   </style>
 </head>
 <body class="text-slate-800 antialiased">
-  <!-- Contenedor principal 3D -->
   <div id="scene-container" aria-label="Asistente 3D interactivo de SAM"></div>
 
-  <!-- Barra superior -->
   <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
     <div class="pointer-events-auto flex items-center gap-3 bg-white/90 backdrop-blur-md border border-sky-200/80 shadow-lg shadow-sky-900/5 rounded-2xl px-4 py-2.5">
       <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 text-white flex items-center justify-center font-bold shadow-sm">
@@ -105,7 +85,6 @@
     </div>
   </header>
 
-  <!-- Subtítulos / Notificación sincronizada -->
   <div
     id="status-toast"
     class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2 max-w-[92vw] sm:max-w-xl"
@@ -116,7 +95,6 @@
     </div>
   </div>
 
-  <!-- Chat rápido por escrito -->
   <section
     aria-label="Chat escrito con SAM"
     class="fixed bottom-16 right-3 z-20 w-[calc(100vw-1.5rem)] sm:w-80 bg-white/95 backdrop-blur-md border border-sky-200/90 shadow-xl rounded-2xl p-3 flex flex-col gap-2"
@@ -147,7 +125,6 @@
     </form>
   </section>
 
-  <!-- Panel lateral -->
   <aside
     id="inspector-panel"
     class="fixed top-20 right-3 bottom-20 z-30 w-[calc(100vw-1.5rem)] sm:w-96 max-w-md bg-white/95 backdrop-blur-xl border border-sky-200/80 shadow-2xl shadow-slate-900/15 rounded-3xl flex flex-col overflow-hidden transition-all duration-300 translate-x-[115%] opacity-0 pointer-events-none"
@@ -252,7 +229,6 @@
     </div>
   </aside>
 
-  <!-- Barra inferior: SOLO Cara y Cuerpo completo -->
   <footer class="fixed bottom-3 left-3 right-3 z-20 flex items-center justify-center pointer-events-none">
     <div class="pointer-events-auto flex items-center gap-2 bg-slate-900/90 backdrop-blur-md text-white border border-white/10 shadow-xl rounded-full px-3 py-1.5">
       <button
@@ -313,13 +289,10 @@
       const toast = document.getElementById("status-toast");
       const textEl = document.getElementById("status-toast-text");
       const dotEl = document.getElementById("status-toast-dot");
-
       textEl.textContent = message;
       dotEl.className = `w-2.5 h-2.5 rounded-full ${dotClass} shrink-0 mt-1`;
-
       toast.classList.remove("opacity-0", "-translate-y-2");
       toast.classList.add("opacity-100", "translate-y-0");
-
       clearTimeout(toastTimeout);
       if (durationMs > 0) {
         toastTimeout = setTimeout(() => {
@@ -342,13 +315,7 @@
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog("#e2effb", 10, 26);
 
-    const camera = new THREE.PerspectiveCamera(
-      38,
-      container.clientWidth / Math.max(container.clientHeight, 1),
-      0.1,
-      100
-    );
-
+    const camera = new THREE.PerspectiveCamera(38, container.clientWidth / Math.max(container.clientHeight, 1), 0.1, 100);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
@@ -366,14 +333,11 @@
     controls.maxPolarAngle = Math.PI * 0.485;
     controls.minPolarAngle = 0.22;
 
-    const hemiLight = new THREE.HemisphereLight("#ffffff", "#b8d9f2", 0.95);
-    scene.add(hemiLight);
-
+    scene.add(new THREE.HemisphereLight("#ffffff", "#b8d9f2", 0.95));
     const dirLight = new THREE.DirectionalLight("#ffffff", 1.05);
     dirLight.position.set(3.5, 6.8, 5.2);
     dirLight.castShadow = true;
     scene.add(dirLight);
-
     const rimLight = new THREE.DirectionalLight("#7dd3fc", 0.45);
     rimLight.position.set(-4.0, 3.0, -3.5);
     scene.add(rimLight);
@@ -386,7 +350,6 @@
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     floorGroup.add(floor);
-
     const floorRing = new THREE.Mesh(
       new THREE.RingGeometry(1.05, 1.1, 64),
       new THREE.MeshBasicMaterial({ color: "#7dd3fc", side: THREE.DoubleSide })
@@ -434,17 +397,11 @@
       height: "~1.68 m"
     };
 
-    const clinicalDialog = {
-      topic: null,
-      step: 0,
-      notes: [],
-      usedReplies: []
-    };
+    const clinicalDialog = { topic: null, step: 0, notes: [], usedReplies: [] };
 
     function truncateText(str, maxLen) {
       const clean = String(str || "").replace(/\s+/g, " ").trim();
-      if (clean.length <= maxLen) return clean;
-      return clean.slice(0, maxLen - 1) + "…";
+      return clean.length <= maxLen ? clean : clean.slice(0, maxLen - 1) + "…";
     }
 
     function drawFace(timeSec) {
@@ -480,9 +437,7 @@
       ctx.arc(w - 54, 54, 14, 0, Math.PI * 2);
       ctx.fill();
 
-      const blinkPhase = timeSec % 4.0;
-      const blinking = blinkPhase > 3.84 && currentExpression !== "listening";
-
+      const blinking = (timeSec % 4.0) > 3.84 && currentExpression !== "listening";
       const leftEyeX = w * 0.30;
       const rightEyeX = w * 0.70;
       const eyeY = h * 0.45;
@@ -497,29 +452,25 @@
         ctx.strokeStyle = "#0f172a";
         ctx.lineWidth = 12;
         ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.arc(leftEyeX, eyeY, 44, 0.15 * Math.PI, 0.85 * Math.PI);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(rightEyeX, eyeY, 44, 0.15 * Math.PI, 0.85 * Math.PI);
-        ctx.stroke();
+        [leftEyeX, rightEyeX].forEach((ex) => {
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, 44, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+        });
       } else {
         [leftEyeX, rightEyeX].forEach((ex) => {
           ctx.fillStyle = "#0f172a";
           ctx.beginPath();
           ctx.arc(ex, eyeY, 58, 0, Math.PI * 2);
           ctx.fill();
-
           ctx.fillStyle = "#0284c7";
           ctx.beginPath();
           ctx.arc(ex, eyeY + 8, 36, 0, Math.PI * 2);
           ctx.fill();
-
           ctx.fillStyle = "#0f172a";
           ctx.beginPath();
           ctx.arc(ex, eyeY + 10, 22, 0, Math.PI * 2);
           ctx.fill();
-
           ctx.fillStyle = "#ffffff";
           ctx.beginPath();
           ctx.arc(ex - 18, eyeY - 18, 17, 0, Math.PI * 2);
@@ -569,12 +520,10 @@
       ctx.beginPath();
       ctx.roundRect(46, h - 72, w - 92, 46, 16);
       ctx.fill();
-
       ctx.fillStyle = "#0f172a";
       ctx.font = "700 21px Inter, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(subtitleMap[currentExpression] || subtitleMap.cute, w * 0.5, h - 48);
-
       faceTexture.needsUpdate = true;
     }
 
@@ -582,13 +531,10 @@
       const ctx = chestCtx;
       const w = chestCanvas.width;
       const h = chestCanvas.height;
-
       ctx.fillStyle = "#0f172a";
       ctx.fillRect(0, 0, w, h);
-
       ctx.fillStyle = "#0284c7";
       ctx.fillRect(0, 0, w, 64);
-
       ctx.fillStyle = "#ffffff";
       ctx.font = "800 22px Inter, sans-serif";
       ctx.textAlign = "left";
@@ -609,11 +555,9 @@
         ctx.beginPath();
         ctx.roundRect(it.x, it.y, 220, 92, 16);
         ctx.fill();
-
         ctx.fillStyle = "#94a3b8";
         ctx.font = "700 14px Inter, sans-serif";
         ctx.fillText(it.label, it.x + 16, it.y + 26);
-
         ctx.fillStyle = it.color;
         ctx.font = "800 24px Inter, sans-serif";
         ctx.fillText(it.val, it.x + 16, it.y + 62);
@@ -623,33 +567,25 @@
       ctx.beginPath();
       ctx.roundRect(24, 312, w - 48, 172, 18);
       ctx.fill();
-
       ctx.fillStyle = "#93c5fd";
       ctx.font = "700 18px Inter, sans-serif";
       ctx.fillText(`PACIENTE: ${vitals.paciente.toUpperCase()} · ${vitals.sexo.toUpperCase()}`, 42, 346);
-
       ctx.fillStyle = "#f8fafc";
       ctx.font = "500 18px Inter, sans-serif";
-      const textoPantalla = lastSAMReply
-        ? `SAM: ${truncateText(lastSAMReply, 60)}`
-        : `Antecedentes: ${truncateText(vitals.antecedentes, 52)}`;
-      ctx.fillText(textoPantalla, 42, 382);
+      ctx.fillText(lastSAMReply ? `SAM: ${truncateText(lastSAMReply, 60)}` : `Antecedentes: ${truncateText(vitals.antecedentes, 52)}`, 42, 382);
 
-      const chips = [vitals.urgencia, vitals.estado, conversationActive ? "Escuchando" : "SAM Listo"];
-      chips.forEach((label, i) => {
+      [vitals.urgencia, vitals.estado, conversationActive ? "Escuchando" : "SAM Listo"].forEach((label, i) => {
         const bx = 42 + i * 228;
         ctx.fillStyle = "#0ea5e9";
         ctx.beginPath();
         ctx.roundRect(bx, 412, 212, 52, 14);
         ctx.fill();
-
         ctx.fillStyle = "#ffffff";
         ctx.font = "700 17px Inter, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(truncateText(label, 18), bx + 106, 438);
         ctx.textAlign = "left";
       });
-
       chestTexture.needsUpdate = true;
     }
 
@@ -685,9 +621,7 @@
           ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800"
           : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700";
       }
-      if (dockConvStatusEl) {
-        dockConvStatusEl.textContent = text;
-      }
+      if (dockConvStatusEl) dockConvStatusEl.textContent = text;
     }
 
     function appendChatBubble(sender, message) {
@@ -695,20 +629,15 @@
         if (chatLogEl.querySelector(".text-slate-500")) chatLogEl.innerHTML = "";
         const isSAM = sender === "SAM";
         const wrap = document.createElement("div");
-        wrap.className = isSAM
-          ? "bg-sky-50 border border-sky-200/80 text-slate-800 rounded-xl p-2"
-          : "bg-slate-100 text-slate-800 rounded-xl p-2 ml-4";
+        wrap.className = isSAM ? "bg-sky-50 border border-sky-200/80 text-slate-800 rounded-xl p-2" : "bg-slate-100 text-slate-800 rounded-xl p-2 ml-4";
         wrap.innerHTML = `<div class="font-bold text-[10px] uppercase tracking-wider ${isSAM ? "text-sky-700" : "text-slate-600"} mb-0.5">${sender}</div><div>${message}</div>`;
         chatLogEl.appendChild(wrap);
         chatLogEl.scrollTop = chatLogEl.scrollHeight;
       }
-
       if (dockChatLogEl) {
         const isSAM = sender === "SAM";
         const bubble = document.createElement("div");
-        bubble.className = isSAM
-          ? "bg-sky-50 border border-sky-200/80 text-slate-800 rounded-xl px-2.5 py-1.5"
-          : "bg-slate-100 text-slate-800 rounded-xl px-2.5 py-1.5 self-end max-w-[88%]";
+        bubble.className = isSAM ? "bg-sky-50 border border-sky-200/80 text-slate-800 rounded-xl px-2.5 py-1.5" : "bg-slate-100 text-slate-800 rounded-xl px-2.5 py-1.5 self-end max-w-[88%]";
         bubble.textContent = `${sender}: ${message}`;
         dockChatLogEl.appendChild(bubble);
         dockChatLogEl.scrollTop = dockChatLogEl.scrollHeight;
@@ -726,19 +655,88 @@
 
     function esDespedida(texto) {
       const t = texto.toLowerCase();
-      return (
-        t.includes("eso es todo") || t.includes("ya es todo") || t.includes("nada más") ||
-        t.includes("nada mas") || t.includes("ya no") || t.includes("gracias sam") ||
-        t.includes("muchas gracias") || t.includes("adiós") || t.includes("adios") ||
-        t.includes("hasta luego") || t.includes("nos vemos") || t.includes("listo sam")
-      );
+      return ["eso es todo", "ya es todo", "nada más", "nada mas", "ya no", "gracias sam", "muchas gracias", "adiós", "adios", "hasta luego", "nos vemos", "listo sam", "bye"].some((k) => t.includes(k));
+    }
+
+    const RUIDO_CONVERSACIONAL = [
+      "hola", "hola sam", "buenos días", "buenos dias", "buenas tardes", "buenas noches",
+      "ok", "okay", "vale", "listo", "gracias", "muchas gracias", "bye", "adiós", "adios",
+      "hasta luego", "nos vemos", "eso es todo", "nada más", "nada mas", "sí", "si", "no"
+    ];
+
+    function esRuidoConversacional(textoLow) {
+      const limpio = textoLow.replace(/[.,!?¿¡]/g, "").trim();
+      if (!limpio) return true;
+      if (RUIDO_CONVERSACIONAL.includes(limpio)) return true;
+      return /^(ok|okay|vale|listo|gracias|bye|adiós|adios)(\s+(sam|bye|gracias))?$/i.test(limpio);
+    }
+
+    function extraerHallazgosMedicos(respuestaRaw) {
+      const limpio = String(respuestaRaw || "").replace(/\s+/g, " ").trim();
+      if (!limpio) return [];
+      const low = limpio.toLowerCase();
+      if (esDespedida(low) || esRuidoConversacional(low)) return [];
+
+      const reglas = [
+        { keys: ["duele mucho la cabeza", "dolor de cabeza", "me duele la cabeza", "cefalea"], label: "dolor de cabeza" },
+        { keys: ["punzadas", "punzante"], label: "cefalea punzante" },
+        { keys: ["visión borrosa", "vision borrosa", "borroso", "veo nublado"], label: "visión borrosa" },
+        { keys: ["mareo", "mareado", "vértigo", "vertigo", "da vueltas"], label: "mareo" },
+        { keys: ["náusea", "nausea", "ganas de vomitar"], label: "náuseas" },
+        { keys: ["vómito", "vomito", "vomité", "vomite"], label: "vómitos" },
+        { keys: ["cólico", "colico", "cólicos", "colicos", "retortijón", "retortijon"], label: "cólicos abdominales" },
+        { keys: ["diarrea"], label: "diarrea" },
+        { keys: ["no he podido tolerar líquidos", "no tolero líquidos", "no tolero liquidos", "intolerancia a líquidos"], label: "intolerancia oral a líquidos" },
+        { keys: ["fiebre", "calentura"], label: "fiebre" },
+        { keys: ["escalofrío", "escalofrio", "escalofríos", "escalofrios"], label: "escalofríos" },
+        { keys: ["tos seca"], label: "tos seca" },
+        { keys: ["flema", "con flema"], label: "tos con flema" },
+        { keys: ["ardor al tragar", "duele al tragar", "dolor de garganta", "garganta"], label: "odinofagia / molestia faríngea" },
+        { keys: ["congestión", "congestion", "nariz tapada", "mocos"], label: "congestión nasal" },
+        { keys: ["falta de aire", "me ahogo", "no puedo respirar"], label: "disnea" },
+        { keys: ["pecho", "opresión", "opresion"], label: "opresión torácica" },
+        { keys: ["cansado", "cansancio", "débil", "debil", "fatiga"], label: "astenia / fatiga" }
+      ];
+
+      const hallazgos = [];
+      for (const regla of reglas) {
+        if (regla.keys.some((k) => low.includes(k)) && !hallazgos.includes(regla.label)) {
+          hallazgos.push(regla.label);
+        }
+      }
+
+      if (low.includes("hoy en la mañana") || low.includes("desde la mañana") || low.includes("desde esta mañana")) {
+        hallazgos.push("inicio matutino hoy");
+      } else if (low.includes("desde ayer")) {
+        hallazgos.push("evolución desde ayer");
+      }
+
+      if (hallazgos.length > 0) return hallazgos;
+
+      const sinSaludo = limpio
+        .replace(/^(hola(\s+sam)?[,.\s]*|fíjate(\s+que)?[,.\s]*|fijate(\s+que)?[,.\s]*|me siento mal[,.\s]*)/i, "")
+        .trim();
+      if (sinSaludo.length >= 4 && sinSaludo.split(" ").length <= 5 && !esRuidoConversacional(sinSaludo.toLowerCase())) {
+        return [sinSaludo.toLowerCase()];
+      }
+      return [];
+    }
+
+    function registrarHallazgoParaMedico(respuestaUsuario) {
+      const hallazgos = extraerHallazgosMedicos(respuestaUsuario);
+      if (!hallazgos.length) return;
+      for (const hallazgo of hallazgos) {
+        if (clinicalDialog.notes.includes(hallazgo)) continue;
+        clinicalDialog.notes.push(hallazgo);
+        try {
+          window.parent.postMessage({ type: "SAM_ENTREVISTA_HALLAZGO", tema: clinicalDialog.topic || "general", hallazgo_clinico: hallazgo }, "*");
+        } catch (_) {}
+      }
     }
 
     function notaAntecedentes() {
       const ant = String(vitals.antecedentes || "").toLowerCase();
-      if (vitals.sexo === "Niña/Niño" || Number(vitals.edad) < 12) {
-        return " Al tratarse de un paciente menor de edad, recuerda siempre contar con supervisión de un adulto y evitar automedicarte.";
-      }
+      if (vitals.sexo === "Niña/Niño" || Number(vitals.edad) < 12) return " Al tratarse de un paciente menor de edad, recuerda siempre contar con supervisión de un adulto y evitar automedicarte.";
       if (ant.includes("diabetes")) return " Por tu diabetes, vigila también tu glucosa y mantente bien hidratado.";
       if (ant.includes("hipertensión") || ant.includes("hipertension")) return " Con tu antecedente de presión alta, procura descansar y evitar esfuerzos bruscos.";
       if (ant.includes("asma") || ant.includes("respiratorio")) return " Por tu antecedente respiratorio, ten cerca tu inhalador indicado por si notas silbido o cierre en el pecho.";
@@ -746,21 +744,20 @@
     }
 
     function detectarTemaClinico(q) {
-      if (q.includes("gripa") || q.includes("gripe") || q.includes("mocos") || q.includes("congestión") || q.includes("congestion") || q.includes("estornud")) return "gripa";
-      if (q.includes("garganta") || q.includes("tragar") || q.includes("ronquera") || q.includes("tos") || q.includes("flema")) return "garganta";
-      if (q.includes("fiebre") || q.includes("calentura") || q.includes("escalofr")) return "fiebre";
-      if (q.includes("cabeza") || q.includes("migraña") || q.includes("migrana") || q.includes("mareo") || q.includes("mareado")) return "cabeza";
-      if (q.includes("respirar") || q.includes("aire") || q.includes("pecho") || q.includes("falta de aire") || q.includes("ahogo")) return "respiracion";
-      if (q.includes("corazón") || q.includes("corazon") || q.includes("latidos") || q.includes("acelerado") || q.includes("palpit")) return "corazon";
-      if (q.includes("estómago") || q.includes("estomago") || q.includes("panza") || q.includes("abdomen") || q.includes("náusea") || q.includes("nausea") || q.includes("vómito") || q.includes("vomito") || q.includes("diarrea")) return "estomago";
-      if (q.includes("cansado") || q.includes("cansancio") || q.includes("débil") || q.includes("debil") || q.includes("fatiga")) return "fatiga";
+      if (["gripa", "gripe", "mocos", "congestión", "congestion", "estornud"].some((k) => q.includes(k))) return "gripa";
+      if (["garganta", "tragar", "ronquera", "tos", "flema"].some((k) => q.includes(k))) return "garganta";
+      if (["fiebre", "calentura", "escalofr"].some((k) => q.includes(k))) return "fiebre";
+      if (["cabeza", "migraña", "migrana", "mareo", "mareado"].some((k) => q.includes(k))) return "cabeza";
+      if (["respirar", "aire", "pecho", "falta de aire", "ahogo"].some((k) => q.includes(k))) return "respiracion";
+      if (["corazón", "corazon", "latidos", "acelerado", "palpit"].some((k) => q.includes(k))) return "corazon";
+      if (["estómago", "estomago", "panza", "abdomen", "náusea", "nausea", "vómito", "vomito", "diarrea", "cólico", "colico"].some((k) => q.includes(k))) return "estomago";
+      if (["cansado", "cansancio", "débil", "debil", "fatiga"].some((k) => q.includes(k))) return "fatiga";
       return null;
     }
 
     function responderPorTemaYPaso(tema, q, extraAnt) {
       const step = clinicalDialog.step;
       clinicalDialog.step += 1;
-
       if (tema === "gripa") {
         if (step === 0) return "Entiendo que sientes malestar de gripe. ¿Predomina más la congestión nasal o los estornudos, o sientes también cuerpo cortado o cansancio?";
         if (step === 1) return "Comprendo. ¿Desde cuándo empezaste a sentir esos síntomas y has tenido calentura?";
@@ -801,49 +798,9 @@
       return null;
     }
 
-    function convertirRespuestaAClinica(tema, respuestaRaw) {
-      const limpio = String(respuestaRaw || "").replace(/\s+/g, " ").trim();
-      if (!limpio) return null;
-      const low = limpio.toLowerCase();
-
-      const mapa = [
-        { keys: ["visión borrosa", "vision borrosa", "borroso", "veo nublado"], note: "Refiere visión borrosa asociada al cuadro actual." },
-        { keys: ["mareo", "mareado", "vértigo", "vertigo", "da vueltas"], note: "Refiere mareo o inestabilidad." },
-        { keys: ["tos seca"], note: "Refiere tos seca." },
-        { keys: ["flema", "con flema"], note: "Refiere tos con flema." },
-        { keys: ["ardor al tragar", "duele al tragar", "dolor al tragar"], note: "Refiere molestia o ardor al tragar." },
-        { keys: ["fiebre", "calentura"], note: "Refiere sensación de fiebre." },
-        { keys: ["escalofrío", "escalofrio", "escalofríos", "escalofrios"], note: "Refiere escalofríos." },
-        { keys: ["congestión", "congestion", "nariz tapada", "mocos"], note: "Refiere congestión nasal o secreción." },
-        { keys: ["falta de aire", "me ahogo", "no puedo respirar"], note: "Refiere falta de aire." },
-        { keys: ["pecho", "opresión", "opresion"], note: "Refiere molestia u opresión en el pecho." },
-        { keys: ["náusea", "nausea", "ganas de vomitar"], note: "Refiere náuseas." },
-        { keys: ["vómito", "vomito"], note: "Refiere vómito." },
-        { keys: ["diarrea"], note: "Refiere diarrea." }
-      ];
-      for (const item of mapa) {
-        if (item.keys.some((k) => low.includes(k))) return item.note;
-      }
-      return `Dato clínico recopilado (${tema || "consulta"}): ${truncateText(limpio, 110)}.`;
-    }
-
-    function registrarHallazgoParaMedico(respuestaUsuario) {
-      if (esDespedida(respuestaUsuario)) return;
-      const hallazgo = convertirRespuestaAClinica(clinicalDialog.topic, respuestaUsuario);
-      if (!hallazgo || clinicalDialog.notes.includes(hallazgo)) return;
-      clinicalDialog.notes.push(hallazgo);
-      try {
-        window.parent.postMessage(
-          { type: "SAM_ENTREVISTA_HALLAZGO", tema: clinicalDialog.topic || "general", hallazgo_clinico: hallazgo },
-          "*"
-        );
-      } catch (_) {}
-    }
-
     function generarRespuestaClinicaSAM(userText) {
       const q = String(userText || "").toLowerCase().trim();
       const extraAnt = notaAntecedentes();
-
       if (esDespedida(q)) {
         clinicalDialog.topic = null;
         clinicalDialog.step = 0;
@@ -852,30 +809,19 @@
           `Para servirte. Aquí estoy para apoyarte.${CLOSING_CONSULT_PHRASE}`
         ]);
       }
-
-      if (
-        q === "hola" || q === "hola sam" || q.startsWith("buenos días") ||
-        q.startsWith("buenos dias") || q.startsWith("buenas tardes") ||
-        q.startsWith("buenas noches") || q.includes("quién eres") || q.includes("quien eres")
-      ) {
+      if (q === "hola" || q === "hola sam" || q.startsWith("buenos días") || q.startsWith("buenas tardes") || q.startsWith("buenas noches") || q.includes("quién eres")) {
         hasIntroducedSelf = true;
         return pickNeverRepeated([
           "Hola, soy SAM, tu asistente de asistencia médica. Estoy aquí para escucharte con calma y cuidarte. ¿Cómo te sientes hoy?",
           "Hola, mucho gusto. Soy SAM. Cuéntame qué molestias tienes o en qué puedo acompañarte hoy."
         ]);
       }
-
       const nuevoTema = detectarTemaClinico(q);
       if (nuevoTema && nuevoTema !== clinicalDialog.topic) {
         clinicalDialog.topic = nuevoTema;
         clinicalDialog.step = 0;
       }
-
-      if (
-        q.includes("qué me recomiendas") || q.includes("que me recomiendas") ||
-        q.includes("qué hago") || q.includes("que hago") || q.includes("consejo") ||
-        q.includes("recomendación") || q.includes("recomendacion")
-      ) {
+      if (["qué me recomiendas", "que me recomiendas", "qué hago", "que hago", "consejo", "recomendación"].some((k) => q.includes(k))) {
         if (clinicalDialog.topic) {
           clinicalDialog.step = Math.max(clinicalDialog.step, 2);
           const respTema = responderPorTemaYPaso(clinicalDialog.topic, q, extraAnt);
@@ -883,12 +829,10 @@
         }
         return `Te recomiendo mantener una buena hidratación, descansar, evitar automedicarte sin indicación médica y consultar con un médico si los síntomas empeoran.${extraAnt}${CLOSING_CONSULT_PHRASE}`;
       }
-
       if (clinicalDialog.topic) {
         const respProgresiva = responderPorTemaYPaso(clinicalDialog.topic, q, extraAnt);
         if (respProgresiva) return respProgresiva;
       }
-
       return pickNeverRepeated([
         "Cuéntame con tus palabras qué sientes hoy y desde cuándo empezó para poder orientarte mejor.",
         "Entiendo. ¿Hay algún síntoma o duda sobre tu salud que quieras que revisemos?",
@@ -938,17 +882,11 @@
       hasHeardAnySpeech = false;
       activeUserDraft = "";
       abortRecognitionSafely();
-
-      if (!finalPrompt) {
-        stopListeningAndGoIdle();
-        return;
-      }
-
+      if (!finalPrompt) { stopListeningAndGoIdle(); return; }
       appendChatBubble("Tú", finalPrompt);
       registrarHallazgoParaMedico(finalPrompt);
       const despedida = esDespedida(finalPrompt);
-      const reply = generarRespuestaClinicaSAM(finalPrompt);
-      speakSAM(reply, { resumeListening: !despedida });
+      speakSAM(generarRespuestaClinicaSAM(finalPrompt), { resumeListening: !despedida });
     }
 
     function startSingleListenTurn(isFollowUp = false) {
@@ -958,7 +896,6 @@
         return;
       }
       if (isSpeakingNow) return;
-
       clearAllVoiceTimers();
       abortRecognitionSafely();
       capturedTranscript = "";
@@ -978,40 +915,27 @@
         setVoiceButtonState("listening");
         clearTimeout(noSpeechTimeout);
         noSpeechTimeout = setTimeout(() => {
-          if (!hasHeardAnySpeech && !capturedTranscript && conversationActive && !isSpeakingNow) {
-            stopListeningAndGoIdle();
-          }
+          if (!hasHeardAnySpeech && !capturedTranscript && conversationActive && !isSpeakingNow) stopListeningAndGoIdle();
         }, isFollowUp ? 5200 : 5800);
       };
-
-      recognition.onspeechstart = () => {
-        hasHeardAnySpeech = true;
-        clearTimeout(noSpeechTimeout);
-      };
-
+      recognition.onspeechstart = () => { hasHeardAnySpeech = true; clearTimeout(noSpeechTimeout); };
       recognition.onresult = (event) => {
         if (isSpeakingNow || !conversationActive) return;
         hasHeardAnySpeech = true;
         clearTimeout(noSpeechTimeout);
-
         let fullText = "";
         for (let i = 0; i < event.results.length; i++) fullText += " " + event.results[i][0].transcript;
         capturedTranscript = fullText.replace(/\s+/g, " ").trim();
         activeUserDraft = capturedTranscript;
-
         clearTimeout(speechEndSilenceTimeout);
-        if (capturedTranscript) {
-          speechEndSilenceTimeout = setTimeout(finalizeTurnAndRespond, 1500);
-        }
+        if (capturedTranscript) speechEndSilenceTimeout = setTimeout(finalizeTurnAndRespond, 1500);
       };
-
       recognition.onerror = () => stopListeningAndGoIdle();
       recognition.onend = () => {
         if (isSpeakingNow || !conversationActive) return;
         if (capturedTranscript) finalizeTurnAndRespond();
         else stopListeningAndGoIdle();
       };
-
       try { recognition.start(); } catch (_) { stopListeningAndGoIdle(); }
     }
 
@@ -1019,11 +943,7 @@
       const voices = window.speechSynthesis?.getVoices?.() || [];
       const esVoices = voices.filter((v) => /es(-|_|$)/i.test(v.lang));
       if (!esVoices.length) return null;
-
-      const preferred = [
-        "paulina", "sofía", "sofia", "camila", "lucía", "lucia", "helena", "mónica", "monica",
-        "natural", "online", "neural", "google español", "microsoft"
-      ];
+      const preferred = ["paulina", "sofía", "sofia", "camila", "lucía", "lucia", "helena", "mónica", "monica", "natural", "online", "neural", "google español", "microsoft"];
       esVoices.sort((a, b) => {
         const sa = preferred.reduce((acc, k) => acc + (a.name.toLowerCase().includes(k) ? 2 : 0), 0);
         const sb = preferred.reduce((acc, k) => acc + (b.name.toLowerCase().includes(k) ? 2 : 0), 0);
@@ -1043,33 +963,24 @@
       const totalWords = Math.max(words.length, 1);
       const estimatedDurationMs = Math.max(2600, (totalWords / 2.25) * 1000);
       const startTime = performance.now();
-
       const updateChunk = () => {
-        const elapsed = performance.now() - startTime;
-        const progress = Math.min(1, elapsed / estimatedDurationMs);
+        const progress = Math.min(1, (performance.now() - startTime) / estimatedDurationMs);
         const visibleWordCount = Math.max(1, Math.ceil(progress * totalWords));
-        const sliceStart = Math.max(0, visibleWordCount - 12);
-        activeSubtitleChunk = words.slice(sliceStart, visibleWordCount).join(" ");
+        activeSubtitleChunk = words.slice(Math.max(0, visibleWordCount - 12), visibleWordCount).join(" ");
         showToast(fullText, "bg-teal-400", 0);
       };
-
       updateChunk();
       subtitleSyncTimer = setInterval(() => {
-        if (!isSpeakingNow) {
-          clearInterval(subtitleSyncTimer);
-          return;
-        }
+        if (!isSpeakingNow) { clearInterval(subtitleSyncTimer); return; }
         updateChunk();
       }, 140);
     }
 
     function speakSAM(text, options = {}) {
       const resumeListening = Boolean(options.resumeListening);
-
       lastSAMReply = text;
       appendChatBubble("SAM", text);
       drawChest();
-
       clearAllVoiceTimers();
       abortRecognitionSafely();
       isSpeakingNow = true;
@@ -1086,7 +997,6 @@
         clearInterval(subtitleSyncTimer);
         activeSubtitleChunk = text;
         hideToastAfter(2600);
-
         if (resumeListening) {
           setTimeout(() => startSingleListenTurn(true), 420);
         } else {
@@ -1101,42 +1011,28 @@
         try {
           window.speechSynthesis.cancel();
           startSynchronizedSubtitles(text);
-
-          const chunks = text
-            .replace(/([.!?])\s+/g, "$1|")
-            .split("|")
-            .map((s) => s.trim())
-            .filter(Boolean);
+          const chunks = text.replace(/([.!?])\s+/g, "$1|").split("|").map((s) => s.trim()).filter(Boolean);
           const voice = pickTenderSpanishVoice();
-
           chunks.forEach((chunk, idx) => {
             const utter = new SpeechSynthesisUtterance(chunk);
             if (voice) utter.voice = voice;
             utter.lang = voice?.lang || "es-MX";
             utter.rate = 0.91;
             utter.pitch = 1.08;
-            if (idx === chunks.length - 1) {
-              utter.onend = finishSpeaking;
-              utter.onerror = finishSpeaking;
-            }
+            if (idx === chunks.length - 1) { utter.onend = finishSpeaking; utter.onerror = finishSpeaking; }
             window.speechSynthesis.speak(utter);
           });
-
           setTimeout(finishSpeaking, Math.max(3800, text.length * 105));
           return;
         } catch (_) {}
       }
-
       startSynchronizedSubtitles(text);
       setTimeout(finishSpeaking, Math.max(2800, text.length * 78));
     }
 
     function onTalkButtonPressed() {
       if (isSpeakingNow) return;
-      if (conversationActive) {
-        stopListeningAndGoIdle();
-        return;
-      }
+      if (conversationActive) { stopListeningAndGoIdle(); return; }
       if (!hasIntroducedSelf) {
         hasIntroducedSelf = true;
         speakSAM("Hola, soy SAM, tu asistente de asistencia médica. Cuéntame con calma cómo te sientes hoy.", { resumeListening: true });
@@ -1159,36 +1055,27 @@
       if (data.oxigeno !== undefined && data.oxigeno !== null) vitals.spo2 = `${data.oxigeno} %`;
       if (data.peso !== undefined && data.peso !== null) vitals.weight = `${Number(data.peso).toFixed(1)} kg`;
       if (data.estatura !== undefined && data.estatura !== null) vitals.height = `~${(Number(data.estatura) / 100).toFixed(2)} m`;
-
       const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
       setEl("vital-temp", vitals.temp);
       setEl("vital-hr", vitals.hr);
       setEl("vital-spo2", vitals.spo2);
       setEl("vital-weight", vitals.weight);
       setEl("vital-height", vitals.height);
-
-      if (!isSpeakingNow && !conversationActive) {
-        currentExpression = "cute";
-      }
-
+      if (!isSpeakingNow && !conversationActive) currentExpression = "cute";
       drawFace(performance.now() / 1000);
       drawChest();
     }
 
     try {
-      const params = new URLSearchParams(window.location.search);
-      const rawData = params.get("data");
+      const rawData = new URLSearchParams(window.location.search).get("data");
       if (rawData) syncWithSAMData(JSON.parse(decodeURIComponent(rawData)));
     } catch (_) {}
-
     window.addEventListener("message", (event) => {
       if (event.data && event.data.type === "SAM_SYNC_DIAGNOSTICO") syncWithSAMData(event.data.data);
     });
 
-    // --- CONSTRUCCIÓN 3D DE SAM ---
     const robotGroup = new THREE.Group();
     scene.add(robotGroup);
-
     const whiteMat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.25, metalness: 0.05 });
     const blueMat = new THREE.MeshStandardMaterial({ color: "#38bdf8", roughness: 0.35, metalness: 0.08 });
     const darkMat = new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.35, metalness: 0.2 });
@@ -1201,7 +1088,6 @@
     const baseBand = new THREE.Mesh(new THREE.CylinderGeometry(0.70, 0.70, 0.045, 40), blueMat);
     baseBand.position.y = -0.02;
     baseGroup.add(baseBand);
-
     const wheelGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 24);
     wheelGeo.rotateZ(Math.PI / 2);
     [[-0.58, -0.04, 0.32], [0.58, -0.04, 0.32], [-0.58, -0.04, -0.32], [0.58, -0.04, -0.32]].forEach(([x, y, z]) => {
@@ -1216,7 +1102,6 @@
     const torsoSphere = new THREE.Mesh(new THREE.SphereGeometry(0.72, 40, 32), whiteMat);
     torsoSphere.scale.set(1.04, 0.96, 0.96);
     bodyGroup.add(torsoSphere);
-
     const chestScreenGroup = new THREE.Group();
     chestScreenGroup.position.set(0, 0.16, 0.67);
     chestScreenGroup.rotation.x = -0.14;
@@ -1263,7 +1148,6 @@
     const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.50, 36, 28), whiteMat);
     headSphere.scale.set(1.12, 0.94, 0.96);
     headGroup.add(headSphere);
-
     const faceMountGroup = new THREE.Group();
     faceMountGroup.position.set(0, 0.02, 0.495);
     faceMountGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.48, 0.045), darkMat));
@@ -1273,36 +1157,23 @@
     headGroup.add(faceMountGroup);
     robotGroup.add(headGroup);
 
-    // SOLO 2 cámaras: Cara y Cuerpo completo real (llantas a cabeza)
     const cameraPresets = {
       face: { pos: new THREE.Vector3(0, 2.02, 1.85), target: new THREE.Vector3(0, 2.00, 0.52) },
       body: { pos: new THREE.Vector3(0, 1.38, 6.20), target: new THREE.Vector3(0, 1.15, 0.05) }
     };
-
     let isTransitioning = false;
     let desiredCamPos = cameraPresets.face.pos.clone();
     let desiredTarget = cameraPresets.face.target.clone();
     camera.position.copy(desiredCamPos);
     controls.target.copy(desiredTarget);
     controls.update();
-
     controls.addEventListener("start", () => { isTransitioning = false; });
 
     let drawerOpen = false;
     let currentDrawerZ = 0.02;
     let currentDoorAngle = 0;
 
-    function setDrawer(open) {
-      drawerOpen = open;
-      const btn = document.getElementById("toggle-drawer-btn");
-      if (btn) btn.textContent = drawerOpen ? "Cerrar Compartimento" : "Abrir Compartimento";
-    }
-
-    function setExpression(expr) {
-      currentExpression = expr;
-      drawFace(performance.now() * 0.001);
-    }
-
+    function setExpression(expr) { currentExpression = expr; drawFace(performance.now() * 0.001); }
     voiceBtn.addEventListener("click", onTalkButtonPressed);
 
     function submitTextMessage(raw) {
@@ -1311,24 +1182,20 @@
       appendChatBubble("Tú", val);
       registrarHallazgoParaMedico(val);
       const despedida = esDespedida(val);
-      const reply = generarRespuestaClinicaSAM(val);
-      speakSAM(reply, { resumeListening: conversationActive && !despedida });
+      speakSAM(generarRespuestaClinicaSAM(val), { resumeListening: conversationActive && !despedida });
     }
 
-    const dockForm = document.getElementById("dock-chat-form");
-    const dockInput = document.getElementById("dock-chat-input");
-    dockForm?.addEventListener("submit", (e) => {
+    document.getElementById("dock-chat-form")?.addEventListener("submit", (e) => {
       e.preventDefault();
-      if (!dockInput) return;
-      const val = dockInput.value.trim();
-      if (!val) return;
-      dockInput.value = "";
+      const input = document.getElementById("dock-chat-input");
+      if (!input || !input.value.trim()) return;
+      const val = input.value.trim();
+      input.value = "";
       submitTextMessage(val);
     });
 
     const chatInputEl = document.getElementById("chat-text-input");
-    const chatSendBtn = document.getElementById("chat-send-btn");
-    chatSendBtn?.addEventListener("click", () => {
+    document.getElementById("chat-send-btn")?.addEventListener("click", () => {
       const val = (chatInputEl?.value || "").trim();
       if (!val) return;
       chatInputEl.value = "";
@@ -1352,18 +1219,18 @@
         desiredCamPos.copy(preset.pos);
         desiredTarget.copy(preset.target);
         isTransitioning = true;
-
         document.querySelectorAll(".cam-btn").forEach((b) => {
-          const active = b.getAttribute("data-cam") === key;
-          b.className = active
+          b.className = b.getAttribute("data-cam") === key
             ? "cam-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-sky-500 text-white transition cursor-pointer"
             : "cam-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold hover:bg-white/10 text-slate-200 transition cursor-pointer";
         });
       });
     });
 
-    document.getElementById("toggle-drawer-btn")?.addEventListener("click", () => setDrawer(!drawerOpen));
-
+    document.getElementById("toggle-drawer-btn")?.addEventListener("click", () => {
+      drawerOpen = !drawerOpen;
+      document.getElementById("toggle-drawer-btn").textContent = drawerOpen ? "Cerrar Compartimento" : "Abrir Compartimento";
+    });
     document.getElementById("sim-vitals-btn")?.addEventListener("click", () => {
       vitals.temp = `${(36.3 + Math.random() * 0.6).toFixed(1)} °C`;
       vitals.hr = `${Math.floor(68 + Math.random() * 18)} bpm`;
@@ -1379,69 +1246,50 @@
     let panelOpen = false;
     function togglePanel(open) {
       panelOpen = open;
-      if (panelOpen) {
-        panel.classList.remove("translate-x-[115%]", "opacity-0", "pointer-events-none");
-        panel.classList.add("translate-x-0", "opacity-100", "pointer-events-auto");
-      } else {
-        panel.classList.add("translate-x-[115%]", "opacity-0", "pointer-events-none");
-        panel.classList.remove("translate-x-0", "opacity-100", "pointer-events-auto");
-      }
+      panel.classList.toggle("translate-x-[115%]", !panelOpen);
+      panel.classList.toggle("opacity-0", !panelOpen);
+      panel.classList.toggle("pointer-events-none", !panelOpen);
+      panel.classList.toggle("translate-x-0", panelOpen);
+      panel.classList.toggle("opacity-100", panelOpen);
+      panel.classList.toggle("pointer-events-auto", panelOpen);
     }
     document.getElementById("toggle-panel-btn")?.addEventListener("click", () => togglePanel(!panelOpen));
     document.getElementById("close-panel-btn")?.addEventListener("click", () => togglePanel(false));
 
     function onResize() {
-      const w = container.clientWidth;
-      const h = Math.max(container.clientHeight, 1);
-      camera.aspect = w / h;
+      camera.aspect = container.clientWidth / Math.max(container.clientHeight, 1);
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      renderer.setSize(container.clientWidth, container.clientHeight);
     }
     window.addEventListener("resize", onResize);
 
     let lastTime = performance.now();
     let lastFaceUpdate = 0;
-
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.min((now - lastTime) * 0.001, 0.05);
       lastTime = now;
       const t = now * 0.001;
-
       if (isTransitioning) {
         const factor = 1 - Math.exp(-6.5 * dt);
         camera.position.lerp(desiredCamPos, factor);
         controls.target.lerp(desiredTarget, factor);
-        if (camera.position.distanceTo(desiredCamPos) < 0.015 && controls.target.distanceTo(desiredTarget) < 0.015) {
-          isTransitioning = false;
-        }
+        if (camera.position.distanceTo(desiredCamPos) < 0.015 && controls.target.distanceTo(desiredTarget) < 0.015) isTransitioning = false;
       }
       controls.update();
-
-      const targetAngle = drawerOpen ? Math.PI * 0.45 : 0;
-      const targetZ = drawerOpen ? 0.22 : 0.02;
-      currentDoorAngle += (targetAngle - currentDoorAngle) * (1 - Math.exp(-8 * dt));
-      currentDrawerZ += (targetZ - currentDrawerZ) * (1 - Math.exp(-8 * dt));
+      currentDoorAngle += ((drawerOpen ? Math.PI * 0.45 : 0) - currentDoorAngle) * (1 - Math.exp(-8 * dt));
+      currentDrawerZ += ((drawerOpen ? 0.22 : 0.02) - currentDrawerZ) * (1 - Math.exp(-8 * dt));
       doorPivot.rotation.x = currentDoorAngle;
       drawerGroup.position.z = currentDrawerZ;
-
       bodyGroup.position.y = 1.05 + Math.sin(t * 2.1) * 0.01;
       headGroup.position.y = 1.98 + Math.sin(t * 2.1 + 0.3) * 0.014;
       headGroup.rotation.y = Math.sin(t * 0.85) * 0.06;
       leftArmPivot.rotation.x = Math.sin(t * 1.8) * 0.05;
       rightArmPivot.rotation.x = -Math.sin(t * 1.8) * 0.05;
-
-      if (now - lastFaceUpdate > 65) {
-        drawFace(t);
-        lastFaceUpdate = now;
-      }
+      if (now - lastFaceUpdate > 65) { drawFace(t); lastFaceUpdate = now; }
       renderer.render(scene, camera);
     }
-
-    window.onload = function () {
-      onResize();
-      requestAnimationFrame(animate);
-    };
+    window.onload = function () { onResize(); requestAnimationFrame(animate); };
   </script>
 </body>
 </html>
