@@ -64,15 +64,21 @@ OPCIONES_SEXO = [
     "Niña/Niño",
 ]
 
+OPCIONES_EMBARAZO = [
+    "No especificado",
+    "Sí",
+    "No",
+]
+
 estado_paciente = {
     "sistema": "SAM - Sistema de Asistencia Médica",
     "nombre": "",
     "edad": None,
     "sexo": "",
+    "embarazada": "",
     "peso": None,
     "estatura": None,
     "imc": None,
-    "lmp": "",
     "temperatura": None,
     "oxigeno": None,
     "pulso": None,
@@ -84,8 +90,12 @@ estado_paciente = {
 }
 
 
-def formatear_antecedentes(seleccionados: list[str], extra: str) -> str:
+def formatear_antecedentes(
+    seleccionados: list[str], extra: str, sexo: str = "", embarazada: str = ""
+) -> str:
   partes = [item.strip() for item in (seleccionados or []) if item and item.strip()]
+  if sexo == "Mujer" and embarazada in ("Sí", "No"):
+    partes.append(f"Embarazo: {embarazada}")
   extra_limpio = (extra or "").strip()
   if extra_limpio:
     partes.append(extra_limpio)
@@ -113,6 +123,7 @@ def _to_int_or_none(val) -> int | None:
 def analizar_antecedentes_inteligente(
     ant_texto: str,
     sexo: str,
+    embarazada: str,
     temp_val: float | None,
     ox_val: int | None,
     pulso_val: int | None,
@@ -201,7 +212,10 @@ def analizar_antecedentes_inteligente(
         "Recuerda informar siempre tus **alergias** antes de tomar cualquier medicamento nuevo."
     )
 
-  if any(k in low for k in ["embaraz", "gestac", "gravidez"]):
+  embarazo_confirmado = (sexo == "Mujer" and embarazada == "Sí") or any(
+      k in low for k in ["embaraz", "gestac", "gravidez"]
+  )
+  if embarazo_confirmado:
     consideraciones.append(
         "Condición de **Embarazo**: priorizar seguridad materno-fetal, evitar fármacos contraindicados en gestación y vigilar signos de alarma."
     )
@@ -252,9 +266,9 @@ def calcular_prediagnostico(
     nombre,
     edad,
     sexo,
+    embarazada,
     peso,
     estatura,
-    lmp,
     temperatura,
     oxigeno,
     pulso,
@@ -266,16 +280,12 @@ def calcular_prediagnostico(
   edad_val = _to_int_or_none(edad)
   peso_val = _to_float_or_none(peso)
   estatura_val = _to_float_or_none(estatura)
-  lmp_limpio = (lmp or "").strip()
   temp_val = _to_float_or_none(temperatura)
   ox_val = _to_int_or_none(oxigeno)
   pulso_val = _to_int_or_none(pulso)
 
-  sexo_limpio = (
-      sexo
-      if sexo in OPCIONES_SEXO
-      else ("Niña/Niño" if (edad_val is not None and edad_val < 12) else "No especificado")
-  )
+  sexo_limpio = sexo if sexo in OPCIONES_SEXO else "No especificado"
+  embarazada_limpia = embarazada if sexo_limpio == "Mujer" and embarazada in OPCIONES_EMBARAZO else ""
 
   imc_val = None
   if peso_val is not None and estatura_val is not None and estatura_val > 0:
@@ -297,8 +307,6 @@ def calcular_prediagnostico(
     datos_omitidos.append("frecuencia cardíaca")
   if peso_val is None or estatura_val is None:
     datos_omitidos.append("peso/estatura")
-  if sexo_limpio == "Mujer" and not lmp_limpio:
-    datos_omitidos.append("fecha de última menstruación (LMP)")
 
   sin_constantes_vitales = (temp_val is None) and (ox_val is None) and (pulso_val is None)
 
@@ -331,7 +339,7 @@ def calcular_prediagnostico(
     badge_color = "text-emerald-700 bg-emerald-50 border-emerald-200"
 
   consideraciones, recomendaciones_ant, urg_ov, est_ov = analizar_antecedentes_inteligente(
-      ant_limpios, sexo_limpio, temp_val, ox_val, pulso_val, sint_lower
+      ant_limpios, sexo_limpio, embarazada_limpia, temp_val, ox_val, pulso_val, sint_lower
   )
   if urg_ov and urgencia not in ("CÓDIGO ROJO",):
     urgencia = urg_ov
@@ -358,10 +366,10 @@ def calcular_prediagnostico(
       "nombre": nombre if nombre is not None else "",
       "edad": edad_val,
       "sexo": sexo_limpio,
+      "embarazada": embarazada_limpia,
       "peso": peso_val,
       "estatura": int(estatura_val) if estatura_val is not None else None,
       "imc": imc_val,
-      "lmp": lmp_limpio,
       "temperatura": temp_val,
       "oxigeno": ox_val,
       "pulso": pulso_val,
@@ -386,9 +394,9 @@ def calcular_prediagnostico(
   ox_str = f"{ox_val}%" if ox_val is not None else "No medida"
   pulso_str = f"{pulso_val} lpm" if pulso_val is not None else "No medido"
 
-  linea_lmp = ""
-  if sexo_limpio == "Mujer" or lmp_limpio:
-    linea_lmp = f"\n- **F.U.M. / LMP:** {lmp_limpio or 'No registrada'}"
+  linea_embarazo = ""
+  if sexo_limpio == "Mujer" and embarazada_limpia:
+    linea_embarazo = f"\n- **Embarazo:** {embarazada_limpia}"
 
   bloque_limitacion = ""
   if datos_omitidos:
@@ -415,8 +423,8 @@ def calcular_prediagnostico(
 
   reporte_medico = (
       f"### Prediagnóstico Clínico · SAM\n"
-      f"- **Paciente:** {nombre_limpio} | **Sexo/Grupo:** **{sexo_limpio}** | **Edad:** {edad_str}\n"
-      f"- **Antecedentes / Condiciones:** **{ant_limpios}**{linea_lmp}\n"
+      f"- **Paciente:** {nombre_limpio} | **Sexo/Grupo:** **{sexo_limpio}** | **Edad:** {edad_str}{linea_embarazo}\n"
+      f"- **Antecedentes / Condiciones:** **{ant_limpios}**\n"
       f"- **Antropometría:** {antro_str}\n"
       f"- **Clasificación:** **{urgencia}** ({estado})\n"
       f"- **Constantes vitales:** Temp {temp_str} | SpO2 {ox_str} | Pulso {pulso_str}\n"
@@ -551,7 +559,7 @@ def main_page():
 
         nombre_in = (
             ui.input(
-                "Nombre del paciente",
+                "Nombre del paciente *",
                 value="",
                 placeholder="Escribe tu nombre...",
             )
@@ -562,7 +570,7 @@ def main_page():
         with ui.row().classes("w-full gap-2.5 items-center"):
           edad_in = (
               ui.number(
-                  "Edad (opcional)",
+                  "Edad *",
                   value=None,
                   placeholder="Ej. 16",
                   min=0,
@@ -574,12 +582,31 @@ def main_page():
           sexo_in = (
               ui.select(
                   OPCIONES_SEXO,
-                  label="Sexo (opcional)",
+                  label="Sexo *",
                   value=None,
               )
               .props("outlined dense clearable color=indigo-10")
               .classes("flex-1")
           )
+
+        embarazo_in = (
+            ui.select(
+                OPCIONES_EMBARAZO,
+                label="¿Está embarazada?",
+                value="No especificado",
+            )
+            .props("outlined dense color=indigo-10")
+            .classes("w-full")
+        )
+        embarazo_in.set_visibility(False)
+
+        def on_sexo_change(e):
+          es_mujer = e.value == "Mujer"
+          embarazo_in.set_visibility(es_mujer)
+          if not es_mujer:
+            embarazo_in.value = "No especificado"
+
+        sexo_in.on_value_change(on_sexo_change)
 
         with ui.row().classes("w-full gap-2.5"):
           peso_in = (
@@ -605,16 +632,6 @@ def main_page():
               .props("outlined dense clearable color=indigo-10")
               .classes("flex-1")
           )
-
-        lmp_in = (
-            ui.input(
-                "Fecha de última menstruación / LMP (opcional)",
-                value="",
-                placeholder="Ej. 2026-11-20 o no aplica",
-            )
-            .props("outlined dense clearable color=indigo-10")
-            .classes("w-full")
-        )
 
         ui.separator().classes("bg-slate-200 my-1")
         with ui.row().classes("items-center gap-1.5"):
@@ -642,7 +659,7 @@ def main_page():
             ui.input(
                 "Otros antecedentes, enfermedades o medicamentos",
                 value="",
-                placeholder="Ej. Embarazo, anticoagulantes, renal, alergias...",
+                placeholder="Ej. Anticoagulantes, renal, alergias...",
             )
             .props("outlined dense clearable color=indigo-10")
             .classes("w-full")
@@ -668,7 +685,7 @@ def main_page():
             .classes("w-full")
         )
 
-        with ui.column().classes("w-full gap-1 pt-1"):
+        with ui.column().classes("w-full gap-1.5 pt-1"):
           with ui.row().classes("items-center justify-between w-full"):
             ui.label("Saturación de oxígeno SpO2 % (opcional)").classes(
                 "text-xs font-semibold text-[#1e3a8a]"
@@ -681,7 +698,18 @@ def main_page():
           oxigeno_in = ui.slider(min=50, max=100, value=98).props(
               "label-always color=indigo-10"
           )
-          oxigeno_in.bind_enabled_from(spo2_no_medido, "value", backward=lambda v: not v)
+          oxigeno_in.set_visibility(False)
+          oxigeno_in.disable()
+
+          def on_spo2_toggle(e):
+            no_medido = bool(e.value)
+            oxigeno_in.set_visibility(not no_medido)
+            if no_medido:
+              oxigeno_in.disable()
+            else:
+              oxigeno_in.enable()
+
+          spo2_no_medido.on_value_change(on_spo2_toggle)
 
         pulso_in = (
             ui.number(
@@ -697,7 +725,7 @@ def main_page():
 
         sintomas_in = (
             ui.textarea(
-                "Síntomas reportados",
+                "Síntomas reportados *",
                 value="",
                 placeholder="Describe cómo te sientes o qué síntomas presentas...",
             )
@@ -745,8 +773,7 @@ def main_page():
         ):
           with ui.tab_panel(tab_med):
             med_out = ui.markdown(
-                "Ingresa tus síntomas y los datos disponibles (las constantes vitales son opcionales) y presiona "
-                "**EJECUTAR PREDIAGNÓSTICO** para generar el reporte de **SAM**."
+                "Completa los campos obligatorios (**nombre, edad, sexo y síntomas reportados**); las constantes vitales son opcionales."
             ).classes("text-[#1e3a8a] text-sm leading-relaxed")
           with ui.tab_panel(tab_pac):
             pac_out = ui.markdown(
@@ -787,22 +814,39 @@ def main_page():
             " proyecto."
         ).classes("text-amber-700 font-semibold text-sm p-4")
 
+  def _validar_obligatorios() -> list[str]:
+    faltantes = []
+    if not (nombre_in.value or "").strip():
+      faltantes.append("Nombre del paciente")
+    if edad_in.value is None or edad_in.value == "":
+      faltantes.append("Edad")
+    if sexo_in.value not in OPCIONES_SEXO:
+      faltantes.append("Sexo")
+    if not (sintomas_in.value or "").strip():
+      faltantes.append("Síntomas reportados")
+    return faltantes
+
   def _ejecutar_calculo_y_refrescar():
+    sexo_actual = sexo_in.value or ""
+    embarazo_actual = embarazo_in.value if sexo_actual == "Mujer" else ""
     seleccionados = [
         cond for cond, chk in antecedentes_checks.items() if chk.value
     ]
     ant_resumen = formatear_antecedentes(
-        seleccionados, antecedentes_extra_in.value
+        seleccionados,
+        antecedentes_extra_in.value,
+        sexo=sexo_actual,
+        embarazada=embarazo_actual,
     )
     ox_valor = None if spo2_no_medido.value else oxigeno_in.value
 
     rm, rp, urg, badge_cls = calcular_prediagnostico(
         nombre_in.value,
         edad_in.value,
-        sexo_in.value,
+        sexo_actual,
+        embarazo_actual,
         peso_in.value,
         estatura_in.value,
-        lmp_in.value,
         temp_in.value,
         ox_valor,
         pulso_in.value,
@@ -819,9 +863,17 @@ def main_page():
     return urg
 
   def on_run():
+    faltantes = _validar_obligatorios()
+    if faltantes:
+      ui.notify(
+          f"Completa los campos obligatorios: {', '.join(faltantes)}.",
+          type="warning",
+      )
+      return
+
     _ejecutar_calculo_y_refrescar()
     sincronizar_iframe_3d()
-    nombre_toast = (nombre_in.value or "").strip() or "el paciente"
+    nombre_toast = (nombre_in.value or "").strip()
     ui.notify(
         f"SAM actualizó el prediagnóstico de {nombre_toast}",
         type="positive",
@@ -835,7 +887,8 @@ def main_page():
     lista = estado_paciente.setdefault("hallazgos_3d", [])
     if hallazgo not in lista:
       lista.append(hallazgo)
-    _ejecutar_calculo_y_refrescar()
+    if not _validar_obligatorios():
+      _ejecutar_calculo_y_refrescar()
     ui.notify("SAM 3D agregó un hallazgo clínico al prediagnóstico.", type="info")
 
   ui.on("sam_hallazgo_3d", recibir_hallazgo_3d)
